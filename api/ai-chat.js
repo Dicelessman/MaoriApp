@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_FIREBASE_WEB_API_KEY = 'AIzaSyAoa8Rrlplr001PitiFrqBkrbEWL3TWrL4';
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
 const SYSTEM_INSTRUCTION = `Sei l'assistente IA operativo interno di **MaoriApp** (Reparto Scout Maori — CNGEI).
 Parli in italiano chiaro, diretto e concreto con i capi/staff del Reparto.
