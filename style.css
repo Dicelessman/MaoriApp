@@ -2794,5 +2794,38 @@ body.dragging * {
   body .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
 }
 
+/* Maori AI Chat Widget */
+.maori-ai-hdr-btn {
+  padding: 4px 7px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #ffffff;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.maori-ai-hdr-btn:hover,
+.maori-ai-hdr-btn.is-active {
+  background: rgba(255, 255, 255, 0.22);
+}
+.maori-ai-chip {
+  padding: 4px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #1f2937;
+  cursor: pointer;
+}
+.dark .maori-ai-chip {
+  border-color: #4b5563;
+  background: #1f2937;
+  color: #e5e7eb;
+}
+.maori-ai-chip:hover {
+  border-color: #15803d;
+}
+
 
 

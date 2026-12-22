@@ -18,6 +18,7 @@ import {
     formatTelUri, formatWhatsAppUri, formatMailtoUri
 } from '../utils/utils.js';
 import { setupFormValidation, validateForm, validateFieldValue, checkDataIntegrity } from '../utils/validation.js';
+import { initMaoriAiChat } from './ai-chat-ui.js';
 export const UI = {
     appVersion: APP_VERSION,
     selectedStaffId: null,
@@ -1104,6 +1105,7 @@ export const UI = {
             this.highlightActiveNavItem();
             // Applica subito il controllo ruoli sui link appena iniettati
             this.applyRoleBasedUI();
+            try { initMaoriAiChat({ DATA, UI: this }); } catch (_) {}
         }
         catch (error) {
             console.error('Errore nel caricamento componenti condivisi:', error);
@@ -3350,6 +3352,7 @@ export const UI = {
      */
     applyRoleBasedUI() {
         const { type, ruolo, record } = this.getUserRole();
+        try { window.MaoriAIChat?.syncVisibility?.(); } catch (_) {}
 
         // Aggiorna badge ruolo nella sidebar
         const badge = this.qs('#sidebarRoleBadge');
