@@ -1077,6 +1077,9 @@ export const UI = {
                     const logoutBtn = this.qs('#logoutButton');
                     if (logoutBtn)
                         logoutBtn.style.display = 'none';
+                    const explorerLogoutBtn = this.qs('#explorerLogoutBtn');
+                    if (explorerLogoutBtn)
+                        explorerLogoutBtn.classList.add('hidden');
                     this.showModal('loginModal');
                 }
             });
@@ -1266,35 +1269,45 @@ export const UI = {
         }
     },
     setupEventListeners() {
+        const doLogout = async () => {
+            try {
+                await signOut(DATA.adapter.auth);
+                this.currentUser = null;
+                this.state = null;
+                this.presenceIndex = new Map();
+                if (DATA && DATA.cache) {
+                    DATA.cache.invalidate();
+                }
+                const passInput = this.qs('#loginPassword');
+                if (passInput) passInput.value = '';
+                // GDPR Privacy: rimuove i dati anagrafici e sanitari dei minori dalla persistenza locale
+                try {
+                    if (typeof localStorage !== 'undefined') {
+                        localStorage.removeItem('presenziario-state');
+                    }
+                } catch (e) {
+                    console.warn('Pulizia localStorage al logout non riuscita:', e);
+                }
+                if (typeof window !== 'undefined' && window.location) {
+                    window.location.reload();
+                }
+            }
+            catch (error) {
+                console.error('Logout error:', error);
+            }
+        };
         const logoutBtn = this.qs('#logoutButton');
         if (logoutBtn)
-            logoutBtn.addEventListener('click', async () => {
-                try {
-                    await signOut(DATA.adapter.auth);
-                    this.currentUser = null;
-                    this.state = null;
-                    this.presenceIndex = new Map();
-                    if (DATA && DATA.cache) {
-                        DATA.cache.invalidate();
-                    }
-                    const passInput = this.qs('#loginPassword');
-                    if (passInput) passInput.value = '';
-                    // GDPR Privacy: rimuove i dati anagrafici e sanitari dei minori dalla persistenza locale
-                    try {
-                        if (typeof localStorage !== 'undefined') {
-                            localStorage.removeItem('presenziario-state');
-                        }
-                    } catch (e) {
-                        console.warn('Pulizia localStorage al logout non riuscita:', e);
-                    }
-                    if (typeof window !== 'undefined' && window.location) {
-                        window.location.reload();
-                    }
-                }
-                catch (error) {
-                    console.error('Logout error:', error);
-                }
+            logoutBtn.addEventListener('click', doLogout);
+        if (!this._explorerLogoutBound && typeof document !== 'undefined') {
+            this._explorerLogoutBound = true;
+            document.addEventListener('click', (e) => {
+                const btn = e.target?.closest?.('#explorerLogoutBtn');
+                if (!btn) return;
+                e.preventDefault();
+                doLogout();
             });
+        }
         const hamburgerIcon = this.qs('.hamburger-icon');
         const navLinks = this.qs('.nav-links');
         if (hamburgerIcon && navLinks) {
@@ -3360,6 +3373,12 @@ export const UI = {
     applyRoleBasedUI() {
         const { type, ruolo, record } = this.getUserRole();
         try { window.MaoriAIChat?.syncVisibility?.(); } catch (_) {}
+
+        const explorerLogoutBtn = this.qs('#explorerLogoutBtn');
+        if (explorerLogoutBtn) {
+            const isExplorer = type === 'esploratore' || ruolo === 'esploratore';
+            explorerLogoutBtn.classList.toggle('hidden', !isExplorer);
+        }
 
         // Aggiorna badge ruolo nella sidebar
         const badge = this.qs('#sidebarRoleBadge');
