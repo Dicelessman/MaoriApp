@@ -2,317 +2,401 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function: verifica che l'utente sia autenticato
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Roles & Authority:
+    //   - Custom claim `request.auth.token.role` in ['staff', 'admin'], OR
+    //   - Staff document `/staff/{request.auth.uid}` with `ruolo` in
+    //     ['CR', 'VCR', 'SiSR', 'RiS', 'admin', 'staff'].
+    //   - Admin: custom claim `role == 'admin'` OR `staff/{uid}.ruolo` in
+    //     ['CR', 'VCR', 'admin'].
+    //
+    // Collections:
+    //   - scouts/{scoutId}: anagrafica esploratori (PII). Required: nome, cognome.
+    //     Optional ownership link: uid, anag_email. Immutable: id.
+    //   - staff/{staffId}: anagrafica staff (PII). Required: nome, cognome, email.
+    //     Optional: uid, ruolo. Immutable: id.
+    //   - activities/{activityId}: calendario attività. Required: tipo, data, descrizione.
+    //     Optional: costo (>=0), dataFine (timestamp|null). Immutable: id.
+    //   - presences/{presenceId}: presenze/pagamenti. Required: esploratoreId, attivitaId.
+    //     Optional: stato, pagato, tipoPagamento. Immutable: esploratoreId, attivitaId.
+    //   - auditLogs/{logId}: log append-only. Required: action.
+    //   - comments/{commentId}: commenti interni staff. Required: targetType, targetId,
+    //     userId, userEmail, text, timestamp. Optional: editedAt.
+    //   - activity-templates/{templateId}: template personali staff.
+    //   - budgets/{activityId}: budget attività (solo staff).
+    //   - configuration/{configId}: configurazione app (lettura autenticati, scrittura staff).
+    //   - user-preferences/{userId}: preferenze utente (solo proprietario).
+    //   - fcm-tokens/{userId}: token notifiche push (solo proprietario).
+    //   - in-app-notifications/{docId}: notifiche in-app (solo proprietario).
+    //   - scadenze/{deadlineId}: scadenze staff/reparto. Required: titolo, createdAt.
+    //   - scorte/{scortaId}: inventario scorte. Required: nome.
+    //   - liste_scorte/{listaId}: liste scorte. Required: nome.
+    //   - gara_categories/{catId}: categorie gara pattuglie. Required: nome.
+    //   - gara_punti/{puntiId}: punteggi gara pattuglie. Required: squadriglia|pattuglia.
+    //   - access_requests/{requestId}: richieste accesso nuovi utenti.
+    //     Required: uid, nome, cognome, email, ruoloRichiesto, status ('pending').
+    //   - ricette/{ricettaId}: ricette (lettura pubblica, scrittura staff).
+    //   - menu/{menuId}: menu campi/uscite (lettura autenticati, scrittura staff).
+    //   - alimenti/{alimentoId}: alimenti (lettura pubblica, scrittura staff).
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Verifica che l'utente sia autenticato
     function isAuthenticated() {
       return request.auth != null;
     }
-    
-    // Helper function: verifica che l'utente sia staff autorizzato
-    // - Richiede autenticazione valida con provider non anonimo ed email presente
-    // - Se sono impostati custom claims per il ruolo, ammette solo 'staff' o 'admin'
-    function isStaff() {
+
+    // Verifica che l'utente sia autenticato con provider non anonimo ed email presente
+    function isVerifiedNonAnon() {
       return isAuthenticated()
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && request.auth.token.email != null
-        && (!('role' in request.auth.token) || request.auth.token.role in ['staff', 'admin']);
+        && request.auth.token.email != null;
     }
-    
-    // Helper function: valida formato email
+
+    // Verifica se esiste il documento staff associato all'UID corrente
+    function hasStaffDoc() {
+      return exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    // Legge in sicurezza il campo `ruolo` dal documento staff dell'utente corrente
+    function staffDocRuolo() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.get('ruolo', '');
+    }
+
+    // Verifica che l'utente sia staff autorizzato:
+    //   a) custom claim `role` in ['staff', 'admin'], OPPURE
+    //   b) documento `/staff/{uid}` con `ruolo` in ['CR', 'VCR', 'SiSR', 'RiS', 'admin', 'staff']
+    function isStaff() {
+      return isVerifiedNonAnon()
+        && (
+          (('role' in request.auth.token) && request.auth.token.role in ['staff', 'admin'])
+          || (hasStaffDoc() && staffDocRuolo() in ['CR', 'VCR', 'SiSR', 'RiS', 'admin', 'staff'])
+        );
+    }
+
+    // Verifica che l'utente sia admin (CR, VCR o claim admin)
+    function isAdmin() {
+      return isVerifiedNonAnon()
+        && (
+          (('role' in request.auth.token) && request.auth.token.role == 'admin')
+          || (hasStaffDoc() && staffDocRuolo() in ['CR', 'VCR', 'admin'])
+        );
+    }
+
+    // Verifica proprietà tramite UID nel path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verifica che i campi immutabili non vengano modificati in update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Valida formato email
     function isValidEmail(email) {
-      return email.matches('^[^@]+@[^@]+\\.[^@]+$');
+      return email is string
+        && email.size() > 3
+        && email.size() <= 254
+        && email.matches('^[^@]+@[^@]+\\.[^@]+$');
     }
-    
-    // Helper function: valida stato presenza
+
+    // Valida stringa non vuota entro lunghezza massima
+    function isValidNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    // Valida stato presenza
     function isValidPresenceState(state) {
       return state in ['Presente', 'Assente', 'NR', 'X'];
     }
-    
-    // Helper function: valida tipo pagamento
+
+    // Valida tipo pagamento
     function isValidPaymentType(type) {
       return type == null || type in ['Contanti', 'Satispay', 'Bonifico'];
     }
-    
-    // Helper function: valida tipo attività
+
+    // Valida tipo attività
     function isValidActivityType(type) {
       return type in ['Riunione', 'Attività lunga', 'Uscita', 'Campo', 'Evento Adulti', 'Riunione Adulti', 'Eventi con esterni'];
     }
-    
-    // Helper function: valida tipo target commenti
+
+    // Valida tipo target commenti
     function isValidCommentTargetType(t) {
       return t in ['activity', 'presence', 'scout'];
     }
-    
+
+    // Valida ruolo staff consentito
+    function isValidStaffRole(ruolo) {
+      return ruolo in ['CR', 'VCR', 'SiSR', 'RiS', 'admin', 'staff', 'esploratore'];
+    }
+
+    // ===============================================================
+    // Domain Validators (usati sia in create che in update)
+    // ===============================================================
+
+    function isValidScout(data) {
+      return data.keys().hasAll(['nome', 'cognome'])
+        && isValidNonEmptyString(data.nome, 100)
+        && isValidNonEmptyString(data.cognome, 100);
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll(['nome', 'cognome', 'email'])
+        && isValidNonEmptyString(data.nome, 100)
+        && isValidNonEmptyString(data.cognome, 100)
+        && isValidEmail(data.email)
+        && (!('ruolo' in data) || (data.ruolo is string && isValidStaffRole(data.ruolo)));
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['tipo', 'data', 'descrizione'])
+        && data.tipo is string
+        && isValidActivityType(data.tipo)
+        && data.data is timestamp
+        && isValidNonEmptyString(data.descrizione, 500)
+        && (!('costo' in data) || (data.costo is number && data.costo >= 0))
+        && (!('dataFine' in data) || data.dataFine == null || data.dataFine is timestamp);
+    }
+
+    function isValidPresence(data) {
+      return data.keys().hasAll(['esploratoreId', 'attivitaId'])
+        && isValidNonEmptyString(data.esploratoreId, 200)
+        && isValidNonEmptyString(data.attivitaId, 200)
+        && (!('stato' in data) || (data.stato is string && isValidPresenceState(data.stato)))
+        && (!('pagato' in data) || data.pagato is bool)
+        && (!('tipoPagamento' in data) || (data.tipoPagamento == null || (data.tipoPagamento is string && isValidPaymentType(data.tipoPagamento))));
+    }
+
+    function isValidAuditLog(data) {
+      return isValidNonEmptyString(data.action, 100);
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['targetType', 'targetId', 'userId', 'userEmail', 'text', 'timestamp'])
+        && isValidCommentTargetType(data.targetType)
+        && isValidNonEmptyString(data.targetId, 200)
+        && data.userId is string
+        && isValidEmail(data.userEmail)
+        && isValidNonEmptyString(data.text, 1000)
+        && data.timestamp is timestamp
+        && (!('editedAt' in data) || data.editedAt is timestamp);
+    }
+
+    function isValidActivityTemplate(data) {
+      return data.keys().hasAll(['userId', 'userEmail', 'name', 'tipo', 'descrizione', 'costo', 'createdAt'])
+        && data.userId is string
+        && isValidEmail(data.userEmail)
+        && isValidNonEmptyString(data.name, 200)
+        && data.tipo is string
+        && isValidActivityType(data.tipo)
+        && data.descrizione is string
+        && data.descrizione.size() <= 500
+        && data.costo is number
+        && data.costo >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidScadenza(data) {
+      return isValidNonEmptyString(data.titolo, 200)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidScorta(data) {
+      return isValidNonEmptyString(data.nome, 200)
+        && (!('quantita' in data) || data.quantita is number)
+        && (!('quantitaMinima' in data) || data.quantitaMinima is number)
+        && (!('prezzoUnitario' in data) || data.prezzoUnitario is number);
+    }
+
+    function isValidListaScorte(data) {
+      return isValidNonEmptyString(data.nome, 100);
+    }
+
+    function isValidGaraCategory(data) {
+      return isValidNonEmptyString(data.nome, 200)
+        && (!('puntiDefault' in data) || data.puntiDefault is number);
+    }
+
+    function isValidGaraPunti(data) {
+      return (!('punti' in data) || data.punti is number)
+        && (
+          ('squadriglia' in data && isValidNonEmptyString(data.squadriglia, 100))
+          || ('pattuglia' in data && isValidNonEmptyString(data.pattuglia, 100))
+        );
+    }
+
+    function isValidAccessRequest(data) {
+      return data.keys().hasAll(['uid', 'nome', 'cognome', 'email', 'ruoloRichiesto', 'status'])
+        && data.uid == request.auth.uid
+        && request.auth.token.email != null
+        && data.email == request.auth.token.email
+        && isValidEmail(data.email)
+        && isValidNonEmptyString(data.nome, 100)
+        && isValidNonEmptyString(data.cognome, 100)
+        && data.ruoloRichiesto in ['CR', 'VCR', 'SiSR', 'RiS', 'esploratore']
+        && data.status == 'pending';
+    }
+
     // ============== COLLEZIONE: scouts ==============
     match /scouts/{scoutId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
-      allow read: if isAuthenticated();
-      
-      // Creazione: staff autenticato o nuovo utente registrato
-      allow create: if isAuthenticated() 
-        && request.resource.data.keys().hasAll(['nome', 'cognome'])
-        && request.resource.data.nome is string
-        && request.resource.data.nome.size() > 0
-        && request.resource.data.nome.size() <= 100
-        && request.resource.data.cognome is string
-        && request.resource.data.cognome.size() > 0
-        && request.resource.data.cognome.size() <= 100;
-      
-      // Aggiornamento: solo staff autenticato
+      // Lettura: solo staff oppure l'esploratore proprietario del proprio profilo
+      allow read: if isStaff()
+        || (isAuthenticated() && (
+          resource.data.get('uid', '') == request.auth.uid
+          || (request.auth.token.email != null && resource.data.get('anag_email', '') == request.auth.token.email)
+        ));
+
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidScout(request.resource.data);
+
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id'])) // id non modificabile
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['nome']) || 
-            (request.resource.data.nome is string 
-             && request.resource.data.nome.size() > 0 
-             && request.resource.data.nome.size() <= 100))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['cognome']) || 
-            (request.resource.data.cognome is string 
-             && request.resource.data.cognome.size() > 0 
-             && request.resource.data.cognome.size() <= 100));
-      
-      // Eliminazione: solo staff autenticato
+        && areImmutableFieldsUnchanged(['id'])
+        && isValidScout(request.resource.data);
+
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
-    
+
     // ============== COLLEZIONE: staff ==============
     match /staff/{staffId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
-      allow read: if isAuthenticated();
-      
-      // Creazione: solo staff autenticato
-      allow create: if isStaff()
-        && request.resource.data.keys().hasAll(['nome', 'cognome', 'email'])
-        && request.resource.data.nome is string
-        && request.resource.data.nome.size() > 0
-        && request.resource.data.nome.size() <= 100
-        && request.resource.data.cognome is string
-        && request.resource.data.cognome.size() > 0
-        && request.resource.data.cognome.size() <= 100
-        && request.resource.data.email is string
-        && isValidEmail(request.resource.data.email);
-      
-      // Aggiornamento: solo staff autenticato
-      allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id'])) // id non modificabile
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['nome']) || 
-            (request.resource.data.nome is string 
-             && request.resource.data.nome.size() > 0 
-             && request.resource.data.nome.size() <= 100))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['cognome']) || 
-            (request.resource.data.cognome is string 
-             && request.resource.data.cognome.size() > 0 
-             && request.resource.data.cognome.size() <= 100))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']) || 
-            (request.resource.data.email is string 
-             && isValidEmail(request.resource.data.email)));
-      
-      // Eliminazione: solo staff autenticato
-      allow delete: if isStaff();
+      // Lettura: staff autorizzato oppure l'utente sul proprio documento
+      allow read: if isStaff()
+        || (isAuthenticated() && (
+          staffId == request.auth.uid
+          || resource.data.get('uid', '') == request.auth.uid
+          || (request.auth.token.email != null && resource.data.get('email', '') == request.auth.token.email)
+        ));
+
+      // Creazione, aggiornamento ed eliminazione: solo admin (CR, VCR o claim admin)
+      // Impedisce auto-promozione di RiS/SiSR a CR/VCR
+      allow create: if isAdmin() && isValidStaffMember(request.resource.data);
+
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['id'])
+        && isValidStaffMember(request.resource.data);
+
+      allow delete: if isAdmin();
     }
-    
+
     // ============== COLLEZIONE: activities ==============
     match /activities/{activityId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
+      // Lettura: utenti autenticati (calendario condiviso)
       allow read: if isAuthenticated();
-      
-      // Creazione: solo staff autenticato
-      allow create: if isStaff()
-        && request.resource.data.keys().hasAll(['tipo', 'data', 'descrizione'])
-        && request.resource.data.tipo is string
-        && isValidActivityType(request.resource.data.tipo)
-        && request.resource.data.data is timestamp
-        && request.resource.data.descrizione is string
-        && request.resource.data.descrizione.size() > 0
-        && request.resource.data.descrizione.size() <= 500
-        && (!request.resource.data.keys().hasAny(['costo']) || 
-            (request.resource.data.costo is number && request.resource.data.costo >= 0))
-        && (!request.resource.data.keys().hasAny(['dataFine']) || 
-            request.resource.data.dataFine == null || 
-            request.resource.data.dataFine is timestamp);
-      
-      // Aggiornamento: solo staff autenticato
+
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidActivity(request.resource.data);
+
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id'])) // id non modificabile
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tipo']) || 
-            (request.resource.data.tipo is string 
-             && isValidActivityType(request.resource.data.tipo)))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['data']) || 
-            request.resource.data.data is timestamp)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['descrizione']) || 
-            (request.resource.data.descrizione is string 
-             && request.resource.data.descrizione.size() > 0 
-             && request.resource.data.descrizione.size() <= 500))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['costo']) || 
-            (request.resource.data.costo is number && request.resource.data.costo >= 0))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['dataFine']) || 
-            request.resource.data.dataFine == null || 
-            request.resource.data.dataFine is timestamp);
-      
-      // Eliminazione: solo staff autenticato
+        && areImmutableFieldsUnchanged(['id'])
+        && isValidActivity(request.resource.data);
+
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
-    
+
     // ============== COLLEZIONE: presences ==============
     match /presences/{presenceId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
-      allow read: if isAuthenticated();
-      
-      // Creazione: solo staff autenticato
-      allow create: if isStaff()
-        && request.resource.data.keys().hasAll(['esploratoreId', 'attivitaId'])
-        && request.resource.data.esploratoreId is string
-        && request.resource.data.esploratoreId.size() > 0
-        && request.resource.data.attivitaId is string
-        && request.resource.data.attivitaId.size() > 0
-        && (!request.resource.data.keys().hasAny(['stato']) || 
-            (request.resource.data.stato is string 
-             && isValidPresenceState(request.resource.data.stato)))
-        && (!request.resource.data.keys().hasAny(['pagato']) || 
-            request.resource.data.pagato is bool)
-        && (!request.resource.data.keys().hasAny(['tipoPagamento']) || 
-            (request.resource.data.tipoPagamento == null || 
-             (request.resource.data.tipoPagamento is string 
-              && isValidPaymentType(request.resource.data.tipoPagamento))));
-      
-      // Aggiornamento: solo staff autenticato
-      // Permette aggiornamento parziale (merge) di singoli campi
+      // Lettura: solo staff autorizzato
+      allow read: if isStaff();
+
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidPresence(request.resource.data);
+
+      // Aggiornamento: solo staff autorizzato (ID esploratore/attività immutabili)
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['esploratoreId', 'attivitaId'])) // ID non modificabili
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['stato']) || 
-            (request.resource.data.stato is string 
-             && isValidPresenceState(request.resource.data.stato)))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['pagato']) || 
-            request.resource.data.pagato is bool)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tipoPagamento']) || 
-            (request.resource.data.tipoPagamento == null || 
-             (request.resource.data.tipoPagamento is string 
-              && isValidPaymentType(request.resource.data.tipoPagamento))));
-      
-      // Eliminazione: solo staff autenticato
+        && areImmutableFieldsUnchanged(['esploratoreId', 'attivitaId'])
+        && isValidPresence(request.resource.data);
+
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
-    
+
     // ============== COLLEZIONE: auditLogs ==============
     match /auditLogs/{logId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
-      allow read: if isAuthenticated();
-      
-      // Creazione: solo staff autenticato (append-only)
-      allow create: if isStaff()
-        && request.resource.data.action is string
-        && request.resource.data.action.size() > 0
-        && request.resource.data.action.size() <= 100;
-      
-      // Aggiornamento: NEGATO (append-only)
-      allow update: if false;
-      
-      // Eliminazione: NEGATO (append-only, solo per sicurezza)
-      allow delete: if false;
+      // Lettura: solo staff autorizzato
+      allow read: if isStaff();
+
+      // Creazione: solo staff autorizzato (append-only)
+      allow create: if isStaff() && isValidAuditLog(request.resource.data);
+
+      // Aggiornamento ed eliminazione: NEGATI (append-only)
+      allow update, delete: if false;
     }
 
     // ============== COLLEZIONE: comments ==============
     match /comments/{commentId} {
-      // Lettura: tutti gli utenti autenticati possono leggere i commenti
-      allow read: if isAuthenticated();
+      // Lettura: solo staff autorizzato (note interne)
+      allow read: if isStaff();
 
-      // Creazione: solo staff autenticato
+      // Creazione: solo staff autorizzato come autore
       allow create: if isStaff()
-        && request.resource.data.keys().hasAll(['targetType', 'targetId', 'userId', 'userEmail', 'text', 'timestamp'])
-        && isValidCommentTargetType(request.resource.data.targetType)
-        && request.resource.data.targetId is string
-        && request.resource.data.targetId.size() > 0
-        && request.resource.data.userId is string
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.userEmail is string
-        && isValidEmail(request.resource.data.userEmail)
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 1000
-        && request.resource.data.timestamp is timestamp;
+        && isValidComment(request.resource.data)
+        && request.resource.data.userId == request.auth.uid;
 
-      // Aggiornamento: solo autore può aggiornare il proprio commento (testo o editedAt)
+      // Aggiornamento: solo l'autore staff può aggiornare testo/editedAt
       allow update: if isStaff()
         && resource.data.userId == request.auth.uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['targetType', 'targetId', 'userId', 'userEmail', 'timestamp'])
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['text']) ||
-            (request.resource.data.text is string &&
-             request.resource.data.text.size() > 0 &&
-             request.resource.data.text.size() <= 1000))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['editedAt']) ||
-            request.resource.data.editedAt is timestamp);
+        && areImmutableFieldsUnchanged(['targetType', 'targetId', 'userId', 'userEmail', 'timestamp'])
+        && isValidComment(request.resource.data);
 
-      // Eliminazione: solo autore può eliminare il proprio commento
+      // Eliminazione: solo l'autore staff
       allow delete: if isStaff() && resource.data.userId == request.auth.uid;
     }
 
     // ============== COLLEZIONE: activity-templates ==============
     match /activity-templates/{templateId} {
-      // Lettura: solo i propri template (filtro per userId nella query)
+      // Lettura: solo i propri template
       allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
 
-      // Creazione: solo staff autenticato
+      // Creazione: solo staff autorizzato come proprietario
       allow create: if isStaff()
-        && request.resource.data.keys().hasAll(['userId', 'userEmail', 'name', 'tipo', 'descrizione', 'costo', 'createdAt'])
-        && request.resource.data.userId is string
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.userEmail is string
-        && isValidEmail(request.resource.data.userEmail)
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 200
-        && request.resource.data.tipo is string
-        && isValidActivityType(request.resource.data.tipo)
-        && request.resource.data.descrizione is string
-        && request.resource.data.descrizione.size() <= 500
-        && request.resource.data.costo is number
-        && request.resource.data.costo >= 0
-        && request.resource.data.createdAt is timestamp;
+        && isValidActivityTemplate(request.resource.data)
+        && request.resource.data.userId == request.auth.uid;
 
-      // Aggiornamento: solo proprietario può aggiornare il proprio template
+      // Aggiornamento: solo proprietario staff
       allow update: if isStaff()
         && resource.data.userId == request.auth.uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'userEmail', 'createdAt'])
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name']) ||
-            (request.resource.data.name is string &&
-             request.resource.data.name.size() > 0 &&
-             request.resource.data.name.size() <= 200))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tipo']) ||
-            (request.resource.data.tipo is string &&
-             isValidActivityType(request.resource.data.tipo)))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['descrizione']) ||
-            (request.resource.data.descrizione is string &&
-             request.resource.data.descrizione.size() <= 500))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['costo']) ||
-            (request.resource.data.costo is number &&
-             request.resource.data.costo >= 0));
+        && areImmutableFieldsUnchanged(['userId', 'userEmail', 'createdAt'])
+        && isValidActivityTemplate(request.resource.data);
 
-      // Eliminazione: solo proprietario può eliminare il proprio template
+      // Eliminazione: solo proprietario staff
       allow delete: if isStaff() && resource.data.userId == request.auth.uid;
     }
-    
+
     // ============== COLLEZIONE: budgets ==============
     match /budgets/{activityId} {
-      // Lettura e Scrittura: solo staff autenticato
+      // Lettura e scrittura: solo staff autorizzato
       allow read, write: if isStaff();
     }
 
     // ============== COLLEZIONE: configuration ==============
     match /configuration/{configId} {
-      // Lettura: tutti gli utenti autenticati possono leggere la configurazione
+      // Lettura: utenti autenticati (necessaria per Home/Calendario)
       allow read: if isAuthenticated();
-      
-      // Scrittura: solo staff autenticato
+
+      // Scrittura: solo staff autorizzato
       allow write: if isStaff();
     }
 
     // ============== COLLEZIONE: user-preferences ==============
     match /user-preferences/{userId} {
-      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      allow read, write: if isOwner(userId);
     }
 
     // ============== COLLEZIONE: fcm-tokens ==============
     match /fcm-tokens/{userId} {
-      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      allow read, write: if isOwner(userId);
     }
 
     // ============== COLLEZIONE: in-app-notifications ==============
@@ -323,136 +407,100 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: scadenze ==============
     match /scadenze/{deadlineId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
+      // Lettura: utenti autenticati
       allow read: if isAuthenticated();
 
-      // Creazione: solo staff autenticato
-      allow create: if isStaff()
-        && request.resource.data.titolo is string
-        && request.resource.data.titolo.size() > 0
-        && request.resource.data.titolo.size() <= 200
-        && request.resource.data.createdAt is timestamp;
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidScadenza(request.resource.data);
 
-      // Aggiornamento: solo staff autenticato
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'createdBy']))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['titolo']) ||
-            (request.resource.data.titolo is string &&
-             request.resource.data.titolo.size() > 0 &&
-             request.resource.data.titolo.size() <= 200));
+        && areImmutableFieldsUnchanged(['createdAt', 'createdBy'])
+        && isValidScadenza(request.resource.data);
 
-      // Eliminazione: solo staff autenticato
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
 
     // ============== COLLEZIONE: scorte ==============
     match /scorte/{scortaId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
+      // Lettura: utenti autenticati
       allow read: if isAuthenticated();
 
-      // Creazione: solo staff autenticato con nome e tipi validi
-      allow create: if isStaff()
-        && request.resource.data.nome is string
-        && request.resource.data.nome.size() > 0
-        && request.resource.data.nome.size() <= 200
-        && (!('quantita' in request.resource.data) || request.resource.data.quantita is number)
-        && (!('quantitaMinima' in request.resource.data) || request.resource.data.quantitaMinima is number)
-        && (!('prezzoUnitario' in request.resource.data) || request.resource.data.prezzoUnitario is number);
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidScorta(request.resource.data);
 
-      // Aggiornamento: solo staff autenticato
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt', 'createdBy']))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['nome']) ||
-            (request.resource.data.nome is string &&
-             request.resource.data.nome.size() > 0 &&
-             request.resource.data.nome.size() <= 200))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['quantita']) || request.resource.data.quantita is number)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['quantitaMinima']) || request.resource.data.quantitaMinima is number)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['prezzoUnitario']) || request.resource.data.prezzoUnitario is number);
+        && areImmutableFieldsUnchanged(['id', 'createdAt', 'createdBy'])
+        && isValidScorta(request.resource.data);
 
-      // Eliminazione: solo staff autenticato
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
 
     // ============== COLLEZIONE: liste_scorte ==============
     match /liste_scorte/{listaId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
+      // Lettura: utenti autenticati
       allow read: if isAuthenticated();
 
-      // Creazione: solo staff autenticato
-      allow create: if isStaff()
-        && request.resource.data.nome is string
-        && request.resource.data.nome.size() > 0
-        && request.resource.data.nome.size() <= 100;
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidListaScorte(request.resource.data);
 
-      // Aggiornamento: solo staff autenticato
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt', 'createdBy']))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['nome']) ||
-            (request.resource.data.nome is string &&
-             request.resource.data.nome.size() > 0 &&
-             request.resource.data.nome.size() <= 100));
+        && areImmutableFieldsUnchanged(['id', 'createdAt', 'createdBy'])
+        && isValidListaScorte(request.resource.data);
 
-      // Eliminazione: solo staff autenticato
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
 
     // ============== COLLEZIONE: gara_categories ==============
     match /gara_categories/{catId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
+      // Lettura: utenti autenticati
       allow read: if isAuthenticated();
 
-      // Creazione: solo staff autenticato con nome valido
-      allow create: if isStaff()
-        && request.resource.data.nome is string
-        && request.resource.data.nome.size() > 0
-        && request.resource.data.nome.size() <= 200
-        && (!('puntiDefault' in request.resource.data) || request.resource.data.puntiDefault is number);
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidGaraCategory(request.resource.data);
 
-      // Aggiornamento: solo staff autenticato
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt', 'createdBy']))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['puntiDefault']) || request.resource.data.puntiDefault is number);
+        && areImmutableFieldsUnchanged(['id', 'createdAt', 'createdBy'])
+        && isValidGaraCategory(request.resource.data);
 
-      // Eliminazione: solo staff autenticato
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
 
     // ============== COLLEZIONE: gara_punti ==============
     match /gara_punti/{puntiId} {
-      // Lettura: tutti gli utenti autenticati possono leggere
+      // Lettura: utenti autenticati
       allow read: if isAuthenticated();
 
-      // Creazione: solo staff autenticato con dati validi
-      allow create: if isStaff()
-        && (!('punti' in request.resource.data) || request.resource.data.punti is number)
-        && ((request.resource.data.squadriglia is string && request.resource.data.squadriglia.size() > 0 && request.resource.data.squadriglia.size() <= 100)
-            || (request.resource.data.pattuglia is string && request.resource.data.pattuglia.size() > 0 && request.resource.data.pattuglia.size() <= 100));
+      // Creazione: solo staff autorizzato
+      allow create: if isStaff() && isValidGaraPunti(request.resource.data);
 
-      // Aggiornamento: solo staff autenticato
+      // Aggiornamento: solo staff autorizzato
       allow update: if isStaff()
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt']))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['punti']) || request.resource.data.punti is number);
+        && areImmutableFieldsUnchanged(['id', 'createdAt'])
+        && isValidGaraPunti(request.resource.data);
 
-      // Eliminazione: solo staff autenticato
+      // Eliminazione: solo staff autorizzato
       allow delete: if isStaff();
     }
 
     // ============== COLLEZIONE: access_requests ==============
     match /access_requests/{requestId} {
-      // Lettura: consentita a tutti gli utenti autenticati (inclusi admin che devono visualizzarli)
-      allow read: if isAuthenticated();
+      // Lettura: staff autorizzato oppure l'utente che ha inviato la propria richiesta
+      allow read: if isStaff()
+        || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
 
-      // Creazione: qualsiasi utente autenticato può registrare la propria richiesta di accesso
-      allow create: if isAuthenticated()
-        && request.resource.data.keys().hasAll(['nome', 'cognome', 'email', 'ruoloRichiesto'])
-        && request.resource.data.nome is string
-        && request.resource.data.cognome is string
-        && request.resource.data.email is string
-        && isValidEmail(request.resource.data.email);
+      // Creazione: qualsiasi utente autenticato per sé stesso con stato 'pending'
+      allow create: if isAuthenticated() && isValidAccessRequest(request.resource.data);
 
-      // Aggiornamento ed eliminazione: solo staff autenticato
-      allow update, delete: if isStaff();
+      // Aggiornamento ed eliminazione: solo admin (CR, VCR o claim admin)
+      allow update, delete: if isAdmin();
     }
 
     // ============== COLLEZIONE: ricette ==============
@@ -479,4 +527,3 @@ service cloud.firestore {
     }
   }
 }
-

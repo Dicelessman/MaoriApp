@@ -72,10 +72,10 @@ Questo documento elenca gli indici Firestore consigliati per ottimizzare le perf
 
 ---
 
-### Collezione: `audit-logs`
+### Collezione: `auditLogs`
 
 **Indice per ordinamento per timestamp:**
-- Collection ID: `audit-logs`
+- Collection ID: `auditLogs`
 - Fields indexed:
   - `timestamp` (Descending)
 - Query scope: Collection
@@ -85,7 +85,7 @@ Questo documento elenca gli indici Firestore consigliati per ottimizzare le perf
 ---
 
 **Indice per query per utente:**
-- Collection ID: `audit-logs`
+- Collection ID: `auditLogs`
 - Fields indexed:
   - `userId` (Ascending)
   - `timestamp` (Descending)

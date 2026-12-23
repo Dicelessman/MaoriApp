@@ -36,11 +36,29 @@ export class FirestoreAdapter {
             timers[label] = Math.round(t1 - t0);
             return res;
         };
-        const [scoutsSnap, staffSnap, actsSnap, presSnap] = await Promise.all([
-            timed('scouts', getDocs(this.cols.scouts)),
-            timed('staff', getDocs(this.cols.staff)),
-            timed('activities', getDocs(this.cols.activities)),
-            timed('presences', getDocs(this.cols.presences))
+        const safeDocs = async (label, queryOrRef, fallback = []) => {
+            try {
+                const snap = await timed(label, getDocs(queryOrRef));
+                return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            } catch (e) {
+                console.warn(`[Firestore] Could not load ${label} in loadAll:`, e?.message || e);
+                return fallback;
+            }
+        };
+        const currentUser = this.auth?.currentUser || null;
+        let scouts = [];
+        try {
+            const scoutsSnap = await timed('scouts', getDocs(this.cols.scouts));
+            scouts = scoutsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        } catch (e) {
+            if (currentUser?.uid) {
+                scouts = await safeDocs('scouts_self', query(this.cols.scouts, where('uid', '==', currentUser.uid)));
+            }
+        }
+        const [staff, activities, presences] = await Promise.all([
+            safeDocs('staff', this.cols.staff),
+            safeDocs('activities', this.cols.activities),
+            safeDocs('presences', this.cols.presences)
         ]);
 
         let accessRequests = [];
@@ -63,10 +81,10 @@ export class FirestoreAdapter {
         }
         catch { }
         return {
-            scouts: scoutsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
-            staff: staffSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
-            activities: actsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
-            presences: presSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+            scouts,
+            staff,
+            activities,
+            presences,
             accessRequests
         };
     }
@@ -649,43 +667,24 @@ export class FirestoreAdapter {
      * @param {Object} p  - { nome, cognome, email, ruoloRichiesto, uid }
      */
     async addAccessRequest({ nome, cognome, email, ruoloRichiesto, uid }) {
-        const ADMIN_ROLES = ['CR', 'VCR'];
-        const SCOUT_ROLES = ['Esploratore', 'esploratore'];
-        const needsApproval = ADMIN_ROLES.includes(ruoloRichiesto);
-        const isScout = SCOUT_ROLES.includes(ruoloRichiesto);
+        const normalizedRole = ['CR', 'VCR', 'SiSR', 'RiS', 'esploratore', 'Esploratore'].includes(ruoloRichiesto)
+            ? (ruoloRichiesto === 'Esploratore' ? 'esploratore' : ruoloRichiesto)
+            : 'esploratore';
+        const effectiveUid = uid || this.auth?.currentUser?.uid || null;
+        const effectiveEmail = (email || this.auth?.currentUser?.email || '').trim().toLowerCase();
         const docData = {
             nome: (nome || '').trim(),
             cognome: (cognome || '').trim(),
-            email: (email || '').trim().toLowerCase(),
-            ruoloRichiesto: ruoloRichiesto || 'Esploratore',
-            uid: uid || null,
-            status: needsApproval ? 'pending' : 'approved',
+            email: effectiveEmail,
+            ruoloRichiesto: normalizedRole,
+            uid: effectiveUid,
+            // Sicurezza: nessuna auto-approvazione client-side su staff/scouts.
+            // Tutte le richieste restano pending finché un admin (CR/VCR) le approva.
+            status: 'pending',
             createdAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
         };
         const ref = await addDoc(collection(this.db, 'access_requests'), docData);
-        if (!needsApproval) {
-            if (isScout) {
-                // Gli esploratori vanno nella collezione scouts, NON nello staff
-                await addDoc(this.cols.scouts, {
-                    nome: docData.nome,
-                    cognome: docData.cognome,
-                    anag_email: docData.email,
-                    uid: uid || null,
-                    autoApproved: true,
-                });
-            } else {
-                // SiSR, RiS: vanno nello staff
-                await addDoc(this.cols.staff, {
-                    nome: docData.nome,
-                    cognome: docData.cognome,
-                    email: docData.email,
-                    ruolo: docData.ruoloRichiesto,
-                    uid: uid || null,
-                    autoApproved: true,
-                });
-            }
-        }
         return ref.id;
     }
 
@@ -705,22 +704,44 @@ export class FirestoreAdapter {
         }
     }
 
-    /** Approva una richiesta: crea il record staff e aggiorna lo status. */
+    /** Approva una richiesta: crea il profilo staff/{uid} o scouts/{uid} e aggiorna lo status. */
     async approveAccessRequest(requestId, currentUser) {
         const reqRef = doc(this.db, 'access_requests', requestId);
         const snap = await getDoc(reqRef);
         if (!snap.exists()) throw new Error('Richiesta non trovata');
         const data = snap.data();
-        // Crea/aggiorna il profilo staff
-        await addDoc(this.cols.staff, {
-            nome: data.nome,
-            cognome: data.cognome,
-            email: data.email,
-            ruolo: data.ruoloRichiesto,
-            uid: data.uid || null,
-            approvedBy: currentUser?.email || null,
-            approvedAt: Timestamp.now(),
-        });
+        const isScout = String(data.ruoloRichiesto || '').toLowerCase() === 'esploratore';
+        if (isScout) {
+            const scoutPayload = {
+                nome: data.nome,
+                cognome: data.cognome,
+                anag_email: data.email,
+                uid: data.uid || null,
+                approvedBy: currentUser?.email || null,
+                approvedAt: Timestamp.now(),
+            };
+            if (data.uid) {
+                await setDoc(doc(this.db, 'scouts', data.uid), scoutPayload, { merge: true });
+            } else {
+                await addDoc(this.cols.scouts, scoutPayload);
+            }
+        } else {
+            // Indicizzato per UID così le firestore.rules (`staff/$(request.auth.uid)`) riconoscono subito lo staff
+            const staffPayload = {
+                nome: data.nome,
+                cognome: data.cognome,
+                email: data.email,
+                ruolo: data.ruoloRichiesto,
+                uid: data.uid || null,
+                approvedBy: currentUser?.email || null,
+                approvedAt: Timestamp.now(),
+            };
+            if (data.uid) {
+                await setDoc(doc(this.db, 'staff', data.uid), staffPayload, { merge: true });
+            } else {
+                await addDoc(this.cols.staff, staffPayload);
+            }
+        }
         // Segna la richiesta come approvata
         await setDoc(reqRef, {
             status: 'approved',
