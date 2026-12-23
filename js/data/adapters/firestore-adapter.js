@@ -51,9 +51,17 @@ export class FirestoreAdapter {
             const scoutsSnap = await timed('scouts', getDocs(this.cols.scouts));
             scouts = scoutsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         } catch (e) {
+            const byId = new Map();
             if (currentUser?.uid) {
-                scouts = await safeDocs('scouts_self', query(this.cols.scouts, where('uid', '==', currentUser.uid)));
+                const byUid = await safeDocs('scouts_self_uid', query(this.cols.scouts, where('uid', '==', currentUser.uid)));
+                byUid.forEach((s) => byId.set(s.id, s));
             }
+            if (currentUser?.email) {
+                const emailLower = currentUser.email.trim().toLowerCase();
+                const byEmail = await safeDocs('scouts_self_email', query(this.cols.scouts, where('anag_email', '==', emailLower)));
+                byEmail.forEach((s) => byId.set(s.id, s));
+            }
+            scouts = Array.from(byId.values());
         }
         let [staff, activities, presences] = await Promise.all([
             safeDocs('staff', this.cols.staff),
@@ -724,18 +732,50 @@ export class FirestoreAdapter {
         const data = snap.data();
         const isScout = String(data.ruoloRichiesto || '').toLowerCase() === 'esploratore';
         if (isScout) {
-            const scoutPayload = {
-                nome: data.nome,
-                cognome: data.cognome,
-                anag_email: data.email,
-                uid: data.uid || null,
-                approvedBy: currentUser?.email || null,
-                approvedAt: Timestamp.now(),
-            };
-            if (data.uid) {
-                await setDoc(doc(this.db, 'scouts', data.uid), scoutPayload, { merge: true });
+            const norm = (v) => String(v || '').trim().toLowerCase();
+            const targetEmail = norm(data.email);
+            const targetNome = norm(data.nome);
+            const targetCognome = norm(data.cognome);
+
+            // Cerca prima una scheda esploratore già esistente (per email o nome+cognome)
+            // così da collegare uid/email alla scheda reale invece di crearne una vuota duplicata.
+            let existingScoutId = null;
+            try {
+                const allScoutsSnap = await getDocs(this.cols.scouts);
+                const matches = allScoutsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                const byEmail = targetEmail
+                    ? matches.find((s) => norm(s.anag_email) === targetEmail)
+                    : null;
+                const byName = (targetNome && targetCognome)
+                    ? matches.find((s) => norm(s.nome) === targetNome && norm(s.cognome) === targetCognome)
+                    : null;
+                existingScoutId = (byEmail || byName)?.id || null;
+            } catch (e) {
+                console.warn('[Firestore] Could not search existing scouts on approve:', e?.message || e);
+            }
+
+            if (existingScoutId) {
+                const linkPayload = {
+                    uid: data.uid || null,
+                    anag_email: data.email,
+                    approvedBy: currentUser?.email || null,
+                    approvedAt: Timestamp.now(),
+                };
+                await setDoc(doc(this.db, 'scouts', existingScoutId), linkPayload, { merge: true });
             } else {
-                await addDoc(this.cols.scouts, scoutPayload);
+                const scoutPayload = {
+                    nome: data.nome,
+                    cognome: data.cognome,
+                    anag_email: data.email,
+                    uid: data.uid || null,
+                    approvedBy: currentUser?.email || null,
+                    approvedAt: Timestamp.now(),
+                };
+                if (data.uid) {
+                    await setDoc(doc(this.db, 'scouts', data.uid), scoutPayload, { merge: true });
+                } else {
+                    await addDoc(this.cols.scouts, scoutPayload);
+                }
             }
         } else {
             // Indicizzato per UID così le firestore.rules (`staff/$(request.auth.uid)`) riconoscono subito lo staff

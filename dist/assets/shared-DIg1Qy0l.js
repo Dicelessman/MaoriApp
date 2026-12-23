@@ -1,1 +1,0 @@
-import{D as d,U as o}from"./date-picker-BfFoY7_f.js";window.DATA=d;window.UI=o;document.addEventListener("DOMContentLoaded",()=>{o&&o.init&&o.init()});console.log("Shared.js loaded (Modularized version)");
