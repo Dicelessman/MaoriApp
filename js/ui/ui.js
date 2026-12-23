@@ -1011,15 +1011,18 @@ export const UI = {
                         if (this.loadUserPreferences().notifications.enabled !== false) {
                             await this.initializeFCM();
                         }
-                        setTimeout(() => {
-                            this.checkActivityReminders();
-                            this.checkPaymentReminders();
-                            this.checkBirthdayReminders();
-                            this.checkDeadlineReminders();
-                        }, 3000);
                         // Determina il ruolo DOPO aver caricato lo stato
                         const roleInfo = this.getUserRole();
                         const role = roleInfo.ruolo;
+                        const scheduleReminders = () => {
+                            setTimeout(() => {
+                                if (!this.currentUser) return;
+                                this.checkActivityReminders();
+                                this.checkPaymentReminders();
+                                this.checkBirthdayReminders();
+                                this.checkDeadlineReminders();
+                            }, 3000);
+                        };
 
                         if (roleInfo.type === 'esploratore' || role === 'esploratore') {
                             // Esploratori: NON mostrare staffSelectionModal, nessuna modifica abilitata, redirige alla propria scheda
@@ -1028,6 +1031,7 @@ export const UI = {
                                 this.renderCurrentPage();
                             }
                             this.applyRoleBasedUI();
+                            scheduleReminders();
                         } else if (role === 'CR' || role === 'VCR') {
                             // CR e VCR: modifiche già abilitate immediatamente, auto-seleziona il proprio ID staff
                             const staffId = roleInfo.record?.id || (this.state.staff?.[0]?.id) || 'cr_admin';
@@ -1036,6 +1040,7 @@ export const UI = {
                                 this.renderCurrentPage();
                             }
                             this.applyRoleBasedUI();
+                            scheduleReminders();
                         } else if (role === 'SiSR' || role === 'RiS') {
                             // SiSR e RiS: NON mostrare staffSelectionModal
                             if (roleInfo.record && roleInfo.record.id) {
@@ -1045,6 +1050,7 @@ export const UI = {
                                 this.renderCurrentPage();
                             }
                             this.applyRoleBasedUI();
+                            scheduleReminders();
                         } else {
                             // Ruolo non riconosciuto: utente autenticato ma non ancora approvato
                             // Per sicurezza, mostra messaggio e fa logout
@@ -3288,10 +3294,11 @@ export const UI = {
             return { type: 'esploratore', ruolo: 'esploratore', record: scoutMatch };
         }
 
-        // Cerca nello staff (per email O uid)
+        // Cerca nello staff (per doc id == uid, email O campo uid)
         const staffMatch = (this.state.staff || []).find(
-            s => (s.email || '').toLowerCase().trim() === email
+            s => (uid && s.id === uid)
                || (uid && s.uid && s.uid === uid)
+               || (email && (s.email || '').toLowerCase().trim() === email)
         );
         if (staffMatch) {
             const normalizedRuolo = this.normalizeRole(staffMatch.ruolo || '');

@@ -55,11 +55,23 @@ export class FirestoreAdapter {
                 scouts = await safeDocs('scouts_self', query(this.cols.scouts, where('uid', '==', currentUser.uid)));
             }
         }
-        const [staff, activities, presences] = await Promise.all([
+        let [staff, activities, presences] = await Promise.all([
             safeDocs('staff', this.cols.staff),
             safeDocs('activities', this.cols.activities),
             safeDocs('presences', this.cols.presences)
         ]);
+
+        // Fallback diretto per il proprio documento staff/{uid} (sempre autorizzato dalle rules)
+        if (currentUser?.uid && !staff.some((s) => s.id === currentUser.uid || s.uid === currentUser.uid)) {
+            try {
+                const selfStaffSnap = await getDoc(doc(this.db, COLLECTIONS.STAFF, currentUser.uid));
+                if (selfStaffSnap.exists()) {
+                    staff = [{ id: selfStaffSnap.id, ...selfStaffSnap.data() }, ...staff];
+                }
+            } catch (e) {
+                console.warn('[Firestore] Could not load self staff doc:', e?.message || e);
+            }
+        }
 
         let accessRequests = [];
         try {

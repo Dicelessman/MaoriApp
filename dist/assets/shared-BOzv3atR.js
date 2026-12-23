@@ -1,1 +1,0 @@
-import{D as d,U as o}from"./date-picker-I4eKIyF1.js";window.DATA=d;window.UI=o;document.addEventListener("DOMContentLoaded",()=>{o&&o.init&&o.init()});console.log("Shared.js loaded (Modularized version)");
