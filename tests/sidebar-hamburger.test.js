@@ -147,21 +147,21 @@ describe('Hamburger Navigation Menu (Web & Mobile)', () => {
         expect(sidebar.classList.contains('active')).toBe(false);
     });
 
-    it('dovrebbe gestire correttamente le classi Tailwind translate-x-0 e -translate-x-full', () => {
+    it('dovrebbe gestire correttamente la classe hidden e active (Android WebView compat)', () => {
         UI.setupSidebar();
         const toggleBtn = document.querySelector('#sidebarToggle');
         const sidebar = document.querySelector('#mainSidebar');
 
-        expect(sidebar.classList.contains('-translate-x-full')).toBe(true);
-        expect(sidebar.classList.contains('translate-x-0')).toBe(false);
+        expect(sidebar.classList.contains('hidden')).toBe(true);
+        expect(sidebar.classList.contains('active')).toBe(false);
 
         toggleBtn.click();
-        expect(sidebar.classList.contains('translate-x-0')).toBe(true);
-        expect(sidebar.classList.contains('-translate-x-full')).toBe(false);
+        expect(sidebar.classList.contains('hidden')).toBe(false);
+        expect(sidebar.classList.contains('active')).toBe(true);
 
         toggleBtn.click();
-        expect(sidebar.classList.contains('-translate-x-full')).toBe(true);
-        expect(sidebar.classList.contains('translate-x-0')).toBe(false);
+        expect(sidebar.classList.contains('hidden')).toBe(true);
+        expect(sidebar.classList.contains('active')).toBe(false);
     });
 
     it('dovrebbe funzionare correttamente anche se setupSidebar viene invocato più volte (idempotenza)', () => {

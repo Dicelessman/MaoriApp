@@ -39,7 +39,6 @@ const URLS_TO_CACHE = [
   "/calendario.js",
   "/esploratori.js",
   "/staff.js",
-  "/statistiche.js",
   "/liste.js",
   "/pagamenti.js",
   "/documenti.js",

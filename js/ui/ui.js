@@ -2451,6 +2451,7 @@ export const UI = {
             force: Boolean(forcePush)
         });
 
+        this._invalidateNotifCache();
         this.updateNotificationsBadge();
         return result;
     },
