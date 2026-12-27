@@ -40,10 +40,12 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           OUT_PATH: ${{ runner.temp }}/maori-upload.p12
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            python3 -c 'import base64, os; open(os.environ["OUT_PATH"], "wb").write(base64.b64decode(os.environ["KEYSTORE_B64"]))'
-            echo "ANDROID_KEYSTORE_PATH=$OUT_PATH" >> "$GITHUB_ENV"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing. Refusing to fall back to ephemeral debug signing."
+            exit 1
           fi
+          python3 -c 'import base64, os; open(os.environ["OUT_PATH"], "wb").write(base64.b64decode(os.environ["KEYSTORE_B64"]))'
+          echo "ANDROID_KEYSTORE_PATH=$OUT_PATH" >> "$GITHUB_ENV"
 
       - name: Build Release APK
         working-directory: android
