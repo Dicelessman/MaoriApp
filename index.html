@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reparto Scout Maori - Home</title>
   <meta name="description" content="Home page e bacheca operativa del Reparto Scout Maori: prossima attività, calendario, scadenze e link utili." />
-  <meta name="theme-color" content="#16a34a" />
+  <meta name="theme-color" content="#15803d" />
 
   <!-- Favicon e icone -->
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
@@ -30,7 +30,7 @@
     <div id="shared-header"></div>
 
     <!-- Main -->
-    <main id="main-content" class="p-4 sm:p-6 lg:p-7 space-y-6">
+    <main id="main-content" class="p-3 sm:p-6 lg:p-7 space-y-2.5 sm:space-y-5 pb-20 md:pb-6">
       <!-- Modali condivisi -->
       <div id="shared-modals"></div>
 
@@ -117,23 +117,22 @@
       </section>
 
       <!-- Sezione 2: Griglia a Due Colonne (Attività a Seguire & Prossime Scadenze) -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-5 items-start">
         
         <!-- Colonna 1: Due Attività Oltre la Prossima (Stile Calendario) -->
-        <section id="homeFollowingActivitiesSection" class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 shadow-xs" aria-label="Attività successive">
-          <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100 dark:border-gray-700">
+        <section id="homeFollowingActivitiesSection" class="stitch-card bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-[#1f2937] p-3 sm:p-5 shadow-2xs" aria-label="Attività successive">
+          <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-100 dark:border-[#1f2937]">
             <div>
-              <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span>📆</span>
-                <span>Attività a Seguire</span>
+              <h3 class="text-xs sm:text-base font-bold text-slate-900 dark:text-[#f9fafb]">
+                Attività a Seguire
               </h3>
-              <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+              <p class="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
                 Le due attività successive oltre la prossima
               </p>
             </div>
-            <a href="calendario.html" class="text-xs font-semibold text-green-700 dark:text-green-400 hover:underline flex items-center gap-1 flex-shrink-0">
-              <span>Calendario</span>
-              <span>➔</span>
+            <a href="calendario.html" class="text-[11px] sm:text-xs font-bold text-[#15803d] dark:text-[#4ade80] hover:underline flex items-center gap-1 flex-shrink-0">
+              <span>Prossime 2</span>
+              <span>→</span>
             </a>
           </div>
 
@@ -143,20 +142,19 @@
         </section>
 
         <!-- Colonna 2: Finestra Inline Prossime 5 Scadenze -->
-        <section id="homeDeadlinesSection" class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 shadow-xs" aria-label="Prossime scadenze">
-          <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-gray-100 dark:border-gray-700">
+        <section id="homeDeadlinesSection" class="stitch-card bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-[#1f2937] p-3 sm:p-5 shadow-2xs" aria-label="Prossime scadenze">
+          <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-4 pb-2 sm:pb-3 border-b border-slate-100 dark:border-[#1f2937]">
             <div>
-              <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span>⏰</span>
-                <span>Prossime Scadenze</span>
+              <h3 class="text-xs sm:text-base font-bold text-slate-900 dark:text-[#f9fafb]">
+                Prossime Scadenze
               </h3>
-              <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+              <p class="hidden sm:block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
                 Promemoria, quote, compleanni e scadenze più vicine
               </p>
             </div>
-            <a href="scadenze.html" class="text-xs font-semibold text-green-700 dark:text-green-400 hover:underline flex items-center gap-1 flex-shrink-0">
-              <span>Tutte le Scadenze</span>
-              <span>➔</span>
+            <a href="scadenze.html" class="text-[11px] sm:text-xs font-bold text-[#15803d] dark:text-[#4ade80] hover:underline flex items-center gap-1 flex-shrink-0">
+              <span>Vedi tutte</span>
+              <span>→</span>
             </a>
           </div>
 
@@ -168,29 +166,27 @@
       </div>
 
       <!-- Sezione 3: Link Esterni Configurabili -->
-      <section id="homeExternalLinksSection" class="bg-gray-50/70 dark:bg-gray-800/40 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 p-5 shadow-xs" aria-label="Link utili e risorse">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <section id="homeExternalLinksSection" class="stitch-card bg-slate-50/70 dark:bg-[#111827] rounded-xl border border-slate-200/80 dark:border-[#1f2937] p-3 sm:p-5 shadow-2xs" aria-label="Link utili e risorse">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 sm:mb-4">
           <div>
-            <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <span>🌐</span>
-              <span>Link Utili & Risorse Esterne</span>
+            <h3 class="text-[11px] sm:text-base font-bold uppercase sm:normal-case tracking-wider sm:tracking-normal text-slate-500 sm:text-slate-900 dark:text-[#9ca3af] sm:dark:text-[#f9fafb]">
+              Link Utili
             </h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               Accesso rapido a strumenti, piattaforme e cartelle di reparto
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="resetExternalLinksBtn" class="text-xs px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 transition" title="Ripristina i link consigliati">
-              🔄 Predefiniti
+            <button type="button" id="resetExternalLinksBtn" class="text-[11px] sm:text-xs px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-300 dark:border-[#1f2937] text-slate-600 dark:text-[#d1d5db] hover:bg-white dark:hover:bg-[#1f2937] transition" title="Ripristina i link consigliati">
+              Predefiniti
             </button>
-            <button type="button" id="addExternalLinkBtn" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-green-700 hover:bg-green-800 text-white shadow-xs transition flex items-center gap-1">
-              <span>➕</span>
-              <span>Aggiungi Link</span>
+            <button type="button" id="addExternalLinkBtn" class="text-[11px] sm:text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-[#15803d] hover:bg-[#166534] text-white shadow-xs transition flex items-center gap-1">
+              <span>+ Aggiungi</span>
             </button>
           </div>
         </div>
 
-        <div id="homeExternalLinksContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div id="homeExternalLinksContainer" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
           <!-- Renderizzato da home.js -->
         </div>
       </section>

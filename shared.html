@@ -1,67 +1,83 @@
 <!-- Skip Links per accessibilità -->
 <a href="#main-content" class="skip-link">Salta al contenuto principale</a>
 
-<!-- Header Minimale -->
-<header class="bg-green-700 text-white px-3 py-2 rounded-t-xl flex justify-between items-center sticky top-0 z-50 shadow-md"
+<!-- Top App Bar (Stitch Compatto 48px) -->
+<header class="stitch-header bg-[#15803d] text-white px-3 py-2 flex justify-between items-center sticky top-0 z-40 shadow-sm"
   role="banner">
-  <div class="flex items-center gap-2">
-    <button id="sidebarToggle" class="p-1.5 hover:bg-green-800 rounded-lg transition-colors cursor-pointer" aria-label="Menu di navigazione" aria-expanded="false" aria-controls="mainSidebar">
-      <span class="text-xl pointer-events-none select-none">☰</span>
+  <div class="flex items-center gap-2.5 min-w-0">
+    <button id="sidebarToggle" type="button"
+      class="w-8 h-8 hover:bg-[#166534] rounded-lg transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+      aria-label="Menu di navigazione" aria-expanded="false" aria-controls="mainSidebar">
+      <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
     </button>
-    <div class="flex flex-col">
-      <h1 class="text-lg font-bold leading-tight">Reparto Maori</h1>
-      <span id="current-page-label" class="text-green-200 text-xs font-medium">Dashboard</span>
+    <div class="flex flex-col min-w-0">
+      <h1 class="text-sm font-bold leading-tight truncate">Reparto Maori</h1>
+      <span id="current-page-label" class="text-[11px] font-medium text-green-100 leading-tight truncate">Home</span>
     </div>
   </div>
 
-  <div class="flex items-center gap-2">
+  <div class="flex items-center gap-1.5 shrink-0">
+    <!-- Stato Connessione -->
+    <div id="connectionStatus"
+      class="hidden items-center gap-1 px-2 py-0.5 rounded-full bg-green-900/40 text-[10px] font-semibold text-green-100 transition-colors"
+      title="Stato della connessione">
+      <span class="status-dot w-1.5 h-1.5 rounded-full bg-green-400"></span>
+      <span class="status-text hidden sm:inline">Online</span>
+    </div>
+
+    <!-- Theme Toggle (SVG Stitch) -->
+    <button id="themeToggle" type="button"
+      class="w-8 h-8 hover:bg-[#166534] rounded-lg transition-colors flex items-center justify-center text-white shrink-0 cursor-pointer"
+      title="Cambia tema Chiaro/Scuro" aria-label="Cambia tema">
+      <span class="theme-toggle-icon flex items-center justify-center">
+        <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </span>
+    </button>
+
     <!-- Notifiche In-App -->
     <div id="notificationsContainer" class="relative">
-      <button id="notificationsBell"
-        class="relative p-1.5 text-white hover:bg-green-800 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-white"
+      <button id="notificationsBell" type="button"
+        class="relative w-8 h-8 text-white hover:bg-[#166534] rounded-lg transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-white/60 cursor-pointer"
         aria-label="Notifiche" aria-expanded="false" aria-haspopup="true">
-        <span class="text-xl">🔔</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
         <span id="notificationsBadge"
-          class="absolute top-0 right-0 bg-red-600 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center font-bold"
+          class="absolute top-0.5 right-0.5 bg-red-600 text-white text-[9px] rounded-full w-3.5 h-3.5 flex items-center justify-center font-bold tabular-nums"
           style="display: none;">0</span>
       </button>
       <div id="notificationsDropdown"
-        class="absolute right-0 mt-2 w-72 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 max-h-96 overflow-y-auto hidden"
+        class="absolute right-0 mt-2 w-72 bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-gray-200 dark:border-[#1f2937] z-50 max-h-96 overflow-y-auto hidden"
         role="menu">
-        <div
-          class="p-3 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center sticky top-0 bg-white dark:bg-gray-800 z-10">
-          <h3 class="font-semibold text-gray-700 dark:text-gray-300">Notifiche</h3>
-          <button id="markAllReadBtn" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Segna tutte
-            lette</button>
+        <div class="p-3 border-b border-gray-200 dark:border-[#1f2937] flex justify-between items-center sticky top-0 bg-white dark:bg-[#111827] z-10">
+          <h3 class="font-bold text-xs text-gray-800 dark:text-[#f9fafb]">Notifiche</h3>
+          <button id="markAllReadBtn" type="button" class="text-[11px] font-semibold text-green-700 dark:text-[#4ade80] hover:underline">Segna tutte lette</button>
         </div>
-        <div id="notificationsList" class="divide-y divide-gray-100 dark:divide-gray-700">
-          <!-- Notifiche verranno inserite qui dinamicamente -->
+        <div id="notificationsList" class="divide-y divide-gray-100 dark:divide-[#1f2937]">
+          <!-- Notifiche inserite dinamicamente -->
         </div>
-        <div id="notificationsEmpty" class="p-6 text-center text-gray-500 dark:text-gray-400 text-sm">
+        <div id="notificationsEmpty" class="p-6 text-center text-gray-500 dark:text-[#9ca3af] text-xs">
           Nessuna notifica
         </div>
       </div>
     </div>
 
-    <button id="themeToggle" class="p-1.5 hover:bg-green-800 rounded-lg transition-colors" title="Cambia tema">
-      <span class="theme-toggle-icon">🌙</span>
-    </button>
-
-    <div id="connectionStatus"
-      class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-inner transition-colors"
-      title="Stato della connessione">
-      <span class="status-dot w-2 h-2 rounded-full animate-pulse"></span>
-      <span class="status-text hidden sm:inline"></span>
-    </div>
-
-    <div id="staff-info-minimal" class="hidden sm:flex flex-col text-right">
-      <span id="selectedStaffName" class="font-semibold text-sm">Nessuno</span>
-      <span id="loggedInUserEmail" class="text-green-200 text-[10px] opacity-80"></span>
+    <div id="staff-info-minimal" class="hidden sm:flex flex-col text-right pl-1">
+      <span id="selectedStaffName" class="font-bold text-xs leading-tight">Nessuno</span>
+      <span id="loggedInUserEmail" class="text-green-100 text-[10px] opacity-85 leading-tight"></span>
     </div>
 
     <button id="explorerLogoutBtn"
       type="button"
-      class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-800 hover:bg-green-900 text-white text-xs font-semibold border border-green-500/40 transition-colors cursor-pointer"
+      class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-green-900/50 hover:bg-green-900/80 text-white text-[11px] font-semibold border border-white/20 transition-colors cursor-pointer"
       title="Esci dall'account"
       aria-label="Esci">
       <span>Esci</span>
@@ -71,182 +87,206 @@
 
 <!-- Banner Stato Offline -->
 <div id="offlineBanner"
-  class="hidden bg-amber-500 text-amber-950 px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-between shadow-sm border-b border-amber-600 transition-all"
+  class="hidden bg-amber-500 text-amber-950 px-3 py-2 text-xs font-medium flex items-center justify-between shadow-sm border-b border-amber-600 transition-all"
   role="status" aria-live="polite">
   <div class="flex items-center gap-2">
-    <span class="text-base">⚠️</span>
-    <span><strong>Sei offline:</strong> Modalità sola lettura. Le modifiche verranno sincronizzate non appena tornerà la
-      connessione.</span>
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+    </svg>
+    <span><strong>Sei offline:</strong> Modalità sola lettura. Le modifiche verranno sincronizzate al ritorno della connessione.</span>
   </div>
   <button type="button" onclick="window.location.reload()"
-    class="underline hover:text-white ml-2 text-xs font-semibold focus:outline-none">Riprova</button>
+    class="underline hover:text-white ml-2 text-[11px] font-bold focus:outline-none shrink-0">Riprova</button>
 </div>
 
 <!-- Sidebar Overlay -->
-<div id="sidebarOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 hidden cursor-pointer" aria-hidden="true"></div>
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-40 hidden cursor-pointer" aria-hidden="true"></div>
 
-<!-- Sidebar Navigazione -->
+<!-- Drawer Laterale Compatto (Stitch 280px) -->
 <aside id="mainSidebar"
-  class="fixed left-0 top-0 h-full w-64 bg-white dark:bg-gray-900 shadow-2xl z-50 transform -translate-x-full transition-all duration-300 ease-in-out"
+  class="stitch-drawer fixed left-0 top-0 h-full w-[280px] bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-[#1f2937] shadow-2xl z-50 transform -translate-x-full transition-transform duration-300 ease-in-out"
   aria-label="Navigazione principale">
   <div class="flex flex-col h-full">
-    <!-- Sidebar Header -->
-    <div class="px-3 py-2.5 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
-      <div class="flex items-center gap-2">
-        <span class="text-lg">⚜️</span>
-        <span class="font-bold text-green-700 dark:text-green-500">Menu</span>
+    <!-- Header Drawer -->
+    <div class="px-3 py-2.5 bg-[#15803d] text-white flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-base leading-none">⚜️</span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold leading-tight truncate">Reparto Maori</p>
+          <p class="text-[11px] text-green-100 leading-tight truncate">Navigazione rapida</p>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="sidebarRoleBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300 uppercase tracking-wide"></span>
-        <button id="closeSidebar" class="p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors cursor-pointer" aria-label="Chiudi menu">✕</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="sidebarRoleBadge" class="hidden px-2 py-0.5 rounded-full bg-black/30 text-[#4ade80] text-[10px] font-extrabold uppercase tracking-wide"></span>
+        <button id="closeSidebar" type="button" class="w-7 h-7 rounded-lg hover:bg-[#166534] flex items-center justify-center transition-colors cursor-pointer" aria-label="Chiudi menu">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
     </div>
 
     <!-- Sezioni Menu -->
-    <nav class="flex-1 overflow-y-auto p-3 space-y-4 scrollbar-thin">
+    <nav class="flex-1 overflow-y-auto p-2.5 space-y-3 scrollbar-thin">
       <!-- 0. Home -->
       <div>
-        <div class="space-y-1">
-          <a href="index.html"
-            data-roles="CR,VCR,SiSR,RiS"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>🏠</span> Home
-          </a>
-        </div>
+        <a href="index.html"
+          data-roles="CR,VCR,SiSR,RiS"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+          <span>Home</span>
+        </a>
       </div>
 
       <!-- 1. Persone -->
-      <div data-nav-section="persone">
-        <h3 class="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">Persone
-        </h3>
-        <div class="space-y-1">
-          <a href="esploratori.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>👥</span> Esploratori
-          </a>
-          <a href="liste.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>⚜️</span> Sentiero & Specialità
-          </a>
-          <a href="staff.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>👔</span> Staff
-          </a>
-          <a href="archivio.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>🗂️</span> Archivio
-          </a>
-        </div>
+      <div data-nav-section="persone" class="space-y-0.5">
+        <h3 class="px-2.5 text-[10px] font-bold text-slate-500 dark:text-[#9ca3af] uppercase tracking-wider mb-1">Persone</h3>
+        <a href="esploratori.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Esploratori</span>
+        </a>
+        <a href="liste.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+          <span>Sentiero &amp; Specialità</span>
+        </a>
+        <a href="staff.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          <span>Staff</span>
+        </a>
+        <a href="archivio.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+          <span>Archivio</span>
+        </a>
       </div>
 
       <!-- 2. Calendario -->
-      <div data-nav-section="calendario">
-        <h3 class="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">
-          Calendario</h3>
-        <div class="space-y-1">
-          <a href="presenze.html"
-            data-roles="CR,VCR,SiSR,RiS"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>✅</span> Presenze
-          </a>
-          <a href="calendario.html"
-            data-roles="CR,VCR,SiSR,RiS"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>📅</span> Eventi
-          </a>
-          <a href="storico-presenze.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>📚</span> Storico Presenze
-          </a>
-        </div>
+      <div data-nav-section="calendario" class="space-y-0.5">
+        <h3 class="px-2.5 text-[10px] font-bold text-slate-500 dark:text-[#9ca3af] uppercase tracking-wider mb-1">Calendario</h3>
+        <a href="presenze.html"
+          data-roles="CR,VCR,SiSR,RiS"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Presenze</span>
+        </a>
+        <a href="calendario.html"
+          data-roles="CR,VCR,SiSR,RiS"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>Eventi</span>
+        </a>
+        <a href="storico-presenze.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Storico Presenze</span>
+        </a>
       </div>
 
-      <!-- 3. Gestione -->
-      <div data-nav-section="gestione">
-        <h3 class="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">Gestione
-        </h3>
-        <div class="space-y-1">
-          <a href="pagamenti.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>💰</span> Pagamenti
-          </a>
-          <a href="documenti.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>📄</span> Documenti
-          </a>
-
-        </div>
+      <!-- 3. Gestione & Dati -->
+      <div data-nav-section="gestione" class="space-y-0.5">
+        <h3 class="px-2.5 text-[10px] font-bold text-slate-500 dark:text-[#9ca3af] uppercase tracking-wider mb-1">Gestione &amp; Dati</h3>
+        <a href="pagamenti.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+          <span>Pagamenti</span>
+        </a>
+        <a href="documenti.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Documenti</span>
+        </a>
+        <a href="dashboard.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Dashboard &amp; Statistiche</span>
+        </a>
       </div>
 
-      <!-- 4. Dati -->
-      <div data-nav-section="dati">
-        <h3 class="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">Dati</h3>
-        <div class="space-y-1">
-          <a href="dashboard.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>📊</span> Dashboard
-          </a>
-        </div>
-      </div>
-
-      <!-- 5. Utilità -->
-      <div data-nav-section="utilita">
-        <h3 class="px-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-1">Utilità
-        </h3>
-        <div class="space-y-1">
-          <a href="preventivo.html"
-            data-roles="CR,VCR,SiSR,RiS"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>💰</span> Preventivo
-          </a>
-          <a href="scadenze.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>⏰</span> Scadenze
-          </a>
-          <a href="scorte.html"
-            data-roles="CR,VCR"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>📦</span> Scorte
-          </a>
-          <a href="menu.html"
-            data-roles="CR,VCR,SiSR,RiS"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>🍳</span> Menù & Cambusa
-          </a>
-          <a href="gara.html"
-            data-roles="CR,VCR,SiSR,RiS"
-            class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 hover:text-green-700 dark:hover:text-green-400 transition-all">
-            <span>🏆</span> Gara di Reparto
-          </a>
-        </div>
+      <!-- 4. Utilità -->
+      <div data-nav-section="utilita" class="space-y-0.5">
+        <h3 class="px-2.5 text-[10px] font-bold text-slate-500 dark:text-[#9ca3af] uppercase tracking-wider mb-1">Utilità</h3>
+        <a href="scadenze.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Scadenze</span>
+        </a>
+        <a href="preventivo.html"
+          data-roles="CR,VCR,SiSR,RiS"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>Preventivo</span>
+        </a>
+        <a href="scorte.html"
+          data-roles="CR,VCR"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span>Scorte</span>
+        </a>
+        <a href="menu.html"
+          data-roles="CR,VCR,SiSR,RiS"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>Menù &amp; Cambusa</span>
+        </a>
+        <a href="gara.html"
+          data-roles="CR,VCR,SiSR,RiS"
+          class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-[#f9fafb] hover:bg-slate-100 dark:hover:bg-[#1f2937] transition-colors">
+          <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+          <span>Gara di Reparto</span>
+        </a>
       </div>
     </nav>
 
-    <!-- Footer Sidebar -->
-    <div class="p-3 border-t border-gray-100 dark:border-gray-800 space-y-1.5">
+    <!-- Footer Drawer -->
+    <div class="p-2.5 border-t border-slate-200 dark:border-[#1f2937] space-y-1 shrink-0 bg-slate-50 dark:bg-[#1f2937]/60">
       <a href="preferenze.html"
         data-roles="CR,VCR"
-        class="nav-item flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-all">
-        <span>⚙️</span> Preferenze
+        class="nav-item flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-[#d1d5db] hover:bg-slate-200/70 dark:hover:bg-[#1f2937] transition-colors">
+        <svg class="w-4 h-4 text-slate-500 dark:text-[#9ca3af] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Preferenze</span>
       </a>
-      <button id="logoutButton"
-        class="w-full flex items-center gap-3 px-2.5 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all"
+      <button id="logoutButton" type="button"
+        class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 dark:text-[#f87171] hover:bg-red-50 dark:hover:bg-[#450a0a] transition-colors cursor-pointer"
         style="display:none;">
-        <span>🚪</span> Logout
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        <span>Esci</span>
       </button>
-      <div class="px-2.5 pt-1 text-[10px] text-gray-400 dark:text-gray-500 flex justify-between items-center">
+      <div class="px-2.5 pt-1 flex items-center justify-between text-[10px] font-semibold text-slate-500 dark:text-[#9ca3af]">
         <span>Versione App</span>
-        <span id="sidebarAppVersion" class="font-mono font-semibold">v3.2.0</span>
+        <span id="sidebarAppVersion" class="tabular-nums">v3.2.0</span>
       </div>
     </div>
   </div>
 </aside>
+
+<!-- Bottom Navigation Bar (Stitch Mobile) -->
+<nav id="stitchBottomNav" class="stitch-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 px-2 py-1.5 grid grid-cols-4 gap-1 shadow-lg" aria-label="Navigazione rapida">
+  <a href="index.html" data-roles="CR,VCR,SiSR,RiS" class="nav-item bottom-nav-item flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
+    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+    <span class="text-[10px] font-semibold mt-0.5">Home</span>
+  </a>
+  <a href="presenze.html" data-roles="CR,VCR,SiSR,RiS" class="nav-item bottom-nav-item flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span class="text-[10px] font-semibold mt-0.5">Presenze</span>
+  </a>
+  <a href="esploratori.html" data-roles="CR,VCR" class="nav-item bottom-nav-item flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    <span class="text-[10px] font-semibold mt-0.5">Esploratori</span>
+  </a>
+  <a href="calendario.html" data-roles="CR,VCR,SiSR,RiS" class="nav-item bottom-nav-item flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+    <span class="text-[10px] font-semibold mt-0.5">Eventi</span>
+  </a>
+</nav>

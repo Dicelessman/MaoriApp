@@ -102,35 +102,40 @@ UI.renderHomeHero = function () {
   const unitType = (typeof localStorage !== 'undefined' && localStorage.getItem('unitType')) || 'Reparto';
   const unitName = (typeof localStorage !== 'undefined' && localStorage.getItem('unitName')) || 'Maori';
 
+  const shortDate = now.toLocaleDateString('it-IT', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  });
+  const shortDateStr = shortDate.charAt(0).toUpperCase() + shortDate.slice(1);
+
   container.innerHTML = `
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 text-white p-5 sm:p-7 shadow-lg">
-      <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#15803d] to-[#065f46] text-white p-3.5 sm:p-6 shadow-sm">
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
         <div>
-          <div class="flex items-center gap-2 mb-1.5">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm text-green-100 border border-white/30">
+          <div class="flex items-center justify-between sm:justify-start gap-2 mb-1">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/25 text-white border border-white/25">
               ⚜️ ${unitType} ${unitName}
             </span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-900/60 text-emerald-200 border border-emerald-500/30">
+            <span class="text-[11px] font-medium text-green-100 sm:hidden">${shortDateStr}</span>
+            <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/20 text-green-100 border border-white/20">
               Anno Scout ${currentScoutYear}
             </span>
           </div>
-          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <h2 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-snug text-white">
             ${greeting}
           </h2>
-          <p class="text-xs sm:text-sm text-green-100/90 mt-1 flex items-center gap-1.5 font-medium">
-            <span>📅</span>
+          <p class="hidden sm:flex text-xs text-green-100/90 mt-1 items-center gap-1.5 font-medium">
             <span>${dateStr}</span>
           </p>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <a href="calendario.html" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-white text-green-800 hover:bg-green-50 transition shadow-sm flex items-center gap-1.5">
-            <span>📅</span>
-            <span>Calendario</span>
+        <div class="flex items-center gap-2">
+          <a href="presenze.html" class="flex-1 sm:flex-none py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-lg bg-white text-[#15803d] hover:bg-green-50 text-xs font-bold text-center shadow-xs transition">
+            Segna Presenze
           </a>
-          <a href="presenze.html" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-white border border-white/20 transition shadow-sm flex items-center gap-1.5">
-            <span>✍️</span>
-            <span>Presenze</span>
+          <a href="calendario.html" class="flex-1 sm:flex-none py-1.5 sm:py-2 px-3 sm:px-3.5 rounded-lg bg-black/25 hover:bg-black/35 text-white border border-white/30 text-xs font-semibold text-center transition">
+            Calendario
           </a>
         </div>
       </div>
@@ -194,104 +199,111 @@ UI.renderNextActivityWidgetHome = function () {
   const payBarColor = payPerc >= 80 ? 'bg-emerald-600' : (payPerc >= 50 ? 'bg-amber-500' : 'bg-rose-500');
 
   container.innerHTML = `
-    <div class="bg-white dark:bg-gray-800 border-2 border-green-600/30 dark:border-green-500/30 rounded-2xl p-5 sm:p-6 shadow-md transition relative overflow-hidden">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f2937] border-l-4 border-l-[#2563eb] rounded-xl p-3 sm:p-5 shadow-2xs transition relative overflow-hidden">
       <!-- Header Widget Prossima Attività -->
-      <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-700">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 flex items-center gap-1">
-              <span>${icon}</span>
-              <span>${escapeHtml((activity.tipo || '').toUpperCase())}</span>
-            </span>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeClass}">
-              ${escapeHtml(badgeText)}
+      <div class="flex items-start justify-between gap-2 pb-2.5 sm:pb-4 border-b border-slate-100 dark:border-[#1f2937]">
+        <div class="min-w-0 space-y-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold uppercase bg-blue-100 dark:bg-[#172554] text-blue-800 dark:text-[#93c5fd]">
+              ${escapeHtml((activity.tipo || '').toUpperCase())}
             </span>
             ${costBadge}
           </div>
-          <h3 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white pt-1">
+          <h3 class="text-sm sm:text-xl font-bold text-slate-900 dark:text-[#f9fafb] leading-snug">
             ${escapeHtml(activity.descrizione || activity.tipo)}
           </h3>
-          <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 font-medium">
-            <span>📅</span>
-            <span>${escapeHtml(dateStr)}</span>
-            ${activity.dataFine ? `<span class="text-gray-400">• Fine: ${toJsDate(activity.dataFine).toLocaleDateString('it-IT')}</span>` : ''}
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-[#9ca3af] font-medium tabular-nums">
+            ${escapeHtml(dateStr)}${activity.dataFine ? ` • Fine: ${toJsDate(activity.dataFine).toLocaleDateString('it-IT')}` : ''}
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
-          <a href="presenze.html" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-green-700 text-white hover:bg-green-800 shadow-sm transition flex items-center gap-1.5">
-            <span>✍️</span>
+        <div class="flex flex-col items-end gap-1.5 shrink-0">
+          <span class="px-2 py-1 rounded-lg bg-green-100 dark:bg-[#052e16] text-green-800 dark:text-[#4ade80] text-[11px] font-bold tabular-nums whitespace-nowrap">
+            ${escapeHtml(badgeText)}
+          </span>
+          <a href="presenze.html" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg text-xs font-bold bg-[#15803d] text-white hover:bg-[#166534] shadow-xs transition items-center gap-1">
             <span>Gestisci Presenze</span>
           </a>
         </div>
       </div>
 
-      <!-- Indicatori Operativi & Finanziari -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+      <!-- Mini Riepilogo Risposte (Stitch 3-col) -->
+      <div class="mt-2.5 grid grid-cols-3 gap-1.5 text-center sm:hidden">
+        <div class="rounded-lg bg-green-50 dark:bg-[#052e16] py-1 px-1.5">
+          <div class="text-xs font-extrabold text-green-700 dark:text-[#4ade80] tabular-nums">${kpis.presentCount}</div>
+          <div class="text-[10px] font-semibold text-green-700 dark:text-[#4ade80]">Presenti</div>
+        </div>
+        <div class="rounded-lg bg-red-50 dark:bg-[#450a0a] py-1 px-1.5">
+          <div class="text-xs font-extrabold text-red-700 dark:text-[#f87171] tabular-nums">${kpis.absentCount}</div>
+          <div class="text-[10px] font-semibold text-red-600 dark:text-[#fca5a5]">Assenti</div>
+        </div>
+        <div class="rounded-lg bg-blue-50 dark:bg-[#172554] py-1 px-1.5">
+          <div class="text-xs font-extrabold text-blue-700 dark:text-[#60a5fa] tabular-nums">${kpis.unrecordedCount}</div>
+          <div class="text-[10px] font-semibold text-blue-700 dark:text-[#60a5fa]">In attesa</div>
+        </div>
+      </div>
+
+      <!-- Indicatori Operativi & Finanziari (Desktop / Tablet) -->
+      <div class="hidden sm:grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <!-- KPI 1: Presenze Confermate -->
-        <div class="bg-gray-50 dark:bg-gray-700/40 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700">
+        <div class="bg-slate-50 dark:bg-[#1f2937] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#1f2937]">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
-              <span>👥</span>
-              <span>Presenze Confermate</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#d1d5db]">
+              Presenze Confermate
             </span>
-            <span class="text-xs font-extrabold text-gray-800 dark:text-gray-100">
+            <span class="text-xs font-extrabold text-slate-900 dark:text-[#f9fafb] tabular-nums">
               ${kpis.presentCount} / ${kpis.totalActiveScouts} (${attPerc}%)
             </span>
           </div>
 
-          <!-- Progress Bar -->
-          <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 overflow-hidden mb-3">
-            <div class="${attBarColor} h-2.5 rounded-full transition-all duration-500" style="width: ${attPerc}%"></div>
+          <div class="w-full bg-slate-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden mb-2.5">
+            <div class="${attBarColor} h-2 rounded-full transition-all duration-500" style="width: ${attPerc}%"></div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-[#052e16] text-emerald-800 dark:text-[#4ade80]">
               ✓ ${kpis.presentCount} Presenti
             </span>
-            <span class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300">
+            <span class="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-[#450a0a] text-rose-800 dark:text-[#fca5a5]">
               ✗ ${kpis.absentCount} Assenti
             </span>
-            <span class="px-2 py-0.5 rounded-md bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-              ⏳ ${kpis.unrecordedCount} Da registrare
+            <span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-[#111827] text-slate-700 dark:text-[#9ca3af]">
+              ⏳ ${kpis.unrecordedCount} In attesa
             </span>
           </div>
         </div>
 
         <!-- KPI 2: Quote Saldate -->
-        <div class="bg-gray-50 dark:bg-gray-700/40 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700">
+        <div class="bg-slate-50 dark:bg-[#1f2937] p-3.5 rounded-xl border border-slate-200/80 dark:border-[#1f2937]">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
-              <span>💰</span>
-              <span>Quote di Partecipazione</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#d1d5db]">
+              Quote di Partecipazione
             </span>
             ${kpis.isPaidActivity ? `
-              <span class="text-xs font-extrabold text-gray-800 dark:text-gray-100">
+              <span class="text-xs font-extrabold text-slate-900 dark:text-[#f9fafb] tabular-nums">
                 € ${kpis.totalCollected.toFixed(2)} / € ${kpis.totalExpected.toFixed(2)} (${payPerc}%)
               </span>
             ` : `
-              <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">Gratuita</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-[#9ca3af]">Gratuita</span>
             `}
           </div>
 
           ${kpis.isPaidActivity ? `
-            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 overflow-hidden mb-3">
-              <div class="${payBarColor} h-2.5 rounded-full transition-all duration-500" style="width: ${payPerc}%"></div>
+            <div class="w-full bg-slate-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden mb-2.5">
+              <div class="${payBarColor} h-2 rounded-full transition-all duration-500" style="width: ${payPerc}%"></div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
-                  ✓ ${kpis.paidCount} Saldati
-                </span>
-                <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
-                  ⏳ ${kpis.unpaidCount} In sospeso
-                </span>
-              </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-[#052e16] text-emerald-800 dark:text-[#4ade80]">
+                ✓ ${kpis.paidCount} Saldati
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-[#451a03] text-amber-800 dark:text-[#fcd34d]">
+                ⏳ ${kpis.unpaidCount} In sospeso
+              </span>
             </div>
           ` : `
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-              Nessuna quota richiesta per questa attività di reparto.
+            <p class="text-xs text-slate-500 dark:text-[#9ca3af] mt-2">
+              Nessuna quota richiesta per questa attività.
             </p>
           `}
         </div>
@@ -346,46 +358,32 @@ UI.renderUpcomingNextTwoActivities = function () {
     return;
   }
 
-  let html = '';
+  let html = '<div class="divide-y divide-slate-100 dark:divide-[#1f2937]">';
   followingTwo.forEach(item => {
     const a = item.raw;
     const colors = getActivityColors(a.tipo);
     const d = item.start;
-    const dateStr = d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit' });
-    let fullDateStr = dateStr;
-
-    if (a.dataFine) {
-      const dFine = toJsDate(a.dataFine);
-      if (!isNaN(dFine.getTime())) {
-        fullDateStr = `${dateStr} — ${dFine.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit' })}`;
-      }
-    }
-
-    const costoLabel = parseFloat(a.costo || '0') > 0 ? ` • Costo: € ${a.costo}` : '';
+    const monthShort = d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
+    const dayNum = d.getDate();
+    const costoLabel = parseFloat(a.costo || '0') > 0 ? ` • € ${a.costo}` : '';
 
     html += `
-      <div class="p-4 ${colors.bg} border-l-4 ${colors.border} rounded-xl shadow-xs flex items-start justify-between gap-3 transition-all hover:shadow-md mb-3">
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded ${colors.pill}">
-              ${getActivityIcon(a.tipo)} ${escapeHtml(a.tipo)}
-            </span>
+      <a href="attivita.html?id=${encodeURIComponent(a.id)}" class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2.5 group">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-green-50 dark:bg-[#052e16] border border-green-200 dark:border-[#14532d] flex flex-col items-center justify-center shrink-0 tabular-nums">
+            <span class="text-[9px] font-bold uppercase text-green-700 dark:text-[#4ade80] leading-none">${escapeHtml(monthShort)}</span>
+            <span class="text-xs font-extrabold text-slate-900 dark:text-[#f9fafb] leading-tight">${dayNum}</span>
           </div>
-          <p class="font-bold text-sm text-gray-900 dark:text-gray-100 mt-1">
-            📅 ${escapeHtml(fullDateStr)}
-          </p>
-          <p class="text-xs text-gray-700 dark:text-gray-300 mt-1 line-clamp-2">
-            ${escapeHtml(a.descrizione || a.tipo)}${escapeHtml(costoLabel)}
-          </p>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 dark:text-[#f9fafb] truncate group-hover:text-[#15803d] dark:group-hover:text-[#4ade80] transition-colors">${escapeHtml(a.descrizione || a.tipo)}</p>
+            <p class="text-[11px] text-slate-500 dark:text-[#9ca3af] truncate">${escapeHtml(d.toLocaleDateString('it-IT'))}${escapeHtml(costoLabel)}</p>
+          </div>
         </div>
-        <div class="flex-shrink-0">
-          <a href="attivita.html?id=${encodeURIComponent(a.id)}" aria-label="Apri dettagli attività" class="p-2 text-gray-500 hover:text-green-700 dark:hover:text-green-400 rounded-lg hover:bg-white/50 dark:hover:bg-gray-700/50 transition-colors inline-block" title="Dettagli attività">
-            📄
-          </a>
-        </div>
-      </div>
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${colors.pill} shrink-0">${escapeHtml(a.tipo)}</span>
+      </a>
     `;
   });
+  html += '</div>';
 
   // Se c'è solo un'attività successiva oltre alla prossima, aggiunge un card di invito
   if (followingTwo.length === 1) {

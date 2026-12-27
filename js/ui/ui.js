@@ -1808,9 +1808,16 @@ export const UI = {
         setTimeout(() => {
             const toggle = this.qs('#themeToggle');
             if (toggle) {
-                const icon = toggle.querySelector('.theme-toggle-icon');
-                if (icon)
-                    icon.textContent = theme === THEME.DARK ? '☀️' : '🌙';
+                const sun = toggle.querySelector('#theme-icon-sun');
+                const moon = toggle.querySelector('#theme-icon-moon');
+                if (sun && moon) {
+                    sun.classList.toggle('hidden', theme !== THEME.DARK);
+                    moon.classList.toggle('hidden', theme === THEME.DARK);
+                } else {
+                    const icon = toggle.querySelector('.theme-toggle-icon');
+                    if (icon)
+                        icon.textContent = theme === THEME.DARK ? '☀️' : '🌙';
+                }
             }
         }, 50);
     },
