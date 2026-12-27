@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
     private var pendingAudioRequest: PermissionRequest? = null
 
     private var isLoading by mutableStateOf(true)
-    private var progress by mutableIntStateOf(0)
+    private var loadProgress by mutableIntStateOf(0)
     private var offlineError by mutableStateOf<String?>(null)
 
     private val fileChooserLauncher =
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
 
                         if (isLoading && offlineError == null) {
                             LinearProgressIndicator(
-                                progress = { (progress.coerceIn(5, 100)) / 100f },
+                                progress = { (loadProgress.coerceIn(5, 100)) / 100f },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(3.dp)
@@ -275,7 +275,7 @@ class MainActivity : ComponentActivity() {
 
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    this@MainActivity.progress = newProgress
+                    loadProgress = newProgress
                     if (newProgress >= 100) {
                         isLoading = false
                         swipe.isRefreshing = false
