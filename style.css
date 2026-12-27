@@ -2977,6 +2977,14 @@ select:not(.presence-select):not(.payment-select):not(.border-none):not(.invalid
 /* ==========================================================================
    FIX PHASE: Mobile Safe-Area, Toast Offset, Hero CTA Contrast & Input Polish
    ========================================================================== */
+#toast-container {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+  z-index: 2000;
+}
 @media (max-width: 767px) {
   #main-content {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
@@ -2991,10 +2999,9 @@ select:not(.presence-select):not(.payment-select):not(.border-none):not(.invalid
   #toast-container {
     bottom: 1rem !important;
     right: 1rem !important;
+    left: auto !important;
+    max-width: 420px;
   }
-}
-#toast-container {
-  z-index: 2000;
 }
 #homeHeroBanner a.bg-white,
 [data-theme="dark"] #homeHeroBanner a.bg-white {
