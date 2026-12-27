@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_FIREBASE_WEB_API_KEY = 'AIzaSyAoa8Rrlplr001PitiFrqBkrbEWL3TWrL4';
-const GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 
 const SYSTEM_INSTRUCTION = `Sei l'assistente IA operativo interno di **MaoriApp** (Reparto Scout Maori — CNGEI).
 Parli in italiano chiaro, diretto e concreto con i capi/staff del Reparto.
@@ -246,6 +246,20 @@ async function verifyFirebaseIdToken(idToken, fetchImpl = fetch) {
   };
 }
 
+function sanitizeContents(contents) {
+  let sliced = Array.isArray(contents) ? contents.slice(-24) : [];
+  // Evita di tagliare a metà una coppia functionCall/functionResponse:
+  // la cronologia inviata a Gemini deve iniziare con un normale turno user testuale.
+  while (sliced.length > 0) {
+    const first = sliced[0];
+    const parts = Array.isArray(first?.parts) ? first.parts : [];
+    const hasFnResponse = parts.some((p) => p && p.functionResponse);
+    if (first?.role === 'user' && !hasFnResponse) break;
+    sliced = sliced.slice(1);
+  }
+  return sliced;
+}
+
 async function callGemini({ apiKey, contents, contextPage, voiceMode, fetchImpl = fetch }) {
   const extraCtx = [
     contextPage ? `Pagina attualmente aperta dall'utente: ${contextPage}` : '',
@@ -338,7 +352,7 @@ function createHandler(deps = {}) {
     try {
       const geminiRes = await callGemini({
         apiKey,
-        contents: contents.slice(-24),
+        contents: sanitizeContents(contents),
         contextPage,
         voiceMode,
         fetchImpl,
@@ -377,12 +391,24 @@ function createHandler(deps = {}) {
         modelContent,
       });
     } catch (err) {
-      const code = err?.status === 429 ? 429 : 502;
+      const upstreamStatus = Number(err?.status) || 0;
+      const rawDetail = String(err?.message || '').replace(/AIza[0-9A-Za-z_-]+/g, '[REDACTED]');
+      let shortDetail = rawDetail.slice(0, 220);
+      try {
+        const parsed = JSON.parse(rawDetail);
+        if (parsed?.error?.message) shortDetail = String(parsed.error.message).slice(0, 220);
+      } catch (_) {
+        // leave plain text detail
+      }
+      console.error('[api/ai-chat] Upstream Gemini error:', upstreamStatus, shortDetail);
+      const code = upstreamStatus === 429 ? 429 : 502;
       res.status(code).json({
         error: 'AI_UPSTREAM_ERROR',
+        upstreamStatus: upstreamStatus || undefined,
+        detail: shortDetail || undefined,
         message: code === 429
           ? 'Quota temporanea Gemini raggiunta, riprova tra qualche secondo.'
-          : 'Errore nella comunicazione con il servizio IA.',
+          : `Errore nella comunicazione con il servizio IA${upstreamStatus ? ` (HTTP ${upstreamStatus})` : ''}.`,
       });
     }
   };

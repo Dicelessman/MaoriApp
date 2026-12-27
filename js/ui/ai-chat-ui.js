@@ -181,7 +181,8 @@ export function initMaoriAiChat({ DATA, UI }) {
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      throw new Error(data.message || `Errore server (${resp.status})`);
+      const msg = data.message || `Errore server (${resp.status})`;
+      throw new Error(data.detail ? `${msg} — ${data.detail}` : msg);
     }
     return data;
   }
@@ -198,6 +199,7 @@ export function initMaoriAiChat({ DATA, UI }) {
     inputEl.disabled = true;
     if (sendBtn) sendBtn.disabled = true;
 
+    const turnStartLen = state.geminiContents.length;
     if (!opts.silentUserBubble) {
       state.messages.push({ role: 'user', text: userText });
     }
@@ -255,6 +257,8 @@ export function initMaoriAiChat({ DATA, UI }) {
       });
       saveSession();
     } catch (err) {
+      // Ripristina la storia tecnica al turno precedente per non lasciare turni orfani
+      state.geminiContents = state.geminiContents.slice(0, turnStartLen);
       state.messages.push({
         role: 'assistant',
         text: err?.message || 'Errore durante la richiesta.',
