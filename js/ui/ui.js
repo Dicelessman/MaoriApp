@@ -2454,17 +2454,61 @@ export const UI = {
         this.updateNotificationsBadge();
         return result;
     },
-    async loadInAppNotifications(limitCount = 50) {
+    _notifCache: null,
+    _notifCacheUid: null,
+    _notifCacheExpires: 0,
+    _notifQuotaBackoffUntil: 0,
+    _invalidateNotifCache() {
+        this._notifCache = null;
+        this._notifCacheUid = null;
+        this._notifCacheExpires = 0;
+        try {
+            if (typeof sessionStorage !== 'undefined' && this.currentUser?.uid) {
+                sessionStorage.removeItem(`maori_notifs_cache_${this.currentUser.uid}`);
+            }
+        } catch (_) {}
+    },
+    async loadInAppNotifications(limitCount = 50, forceRefresh = false) {
         if (!this.currentUser?.uid)
             return [];
 
-        let items = [];
-        if (DATA.adapter?.db) {
+        const uid = this.currentUser.uid;
+        const now = Date.now();
+        const cacheKey = `maori_notifs_cache_${uid}`;
+
+        if (!forceRefresh) {
+            if (this._notifCache && this._notifCacheUid === uid && now < this._notifCacheExpires) {
+                return this._notifCache.slice(0, limitCount);
+            }
             try {
-                // Interroga per userId senza orderBy combinato per non richiedere indici compositi Firestore
+                if (typeof sessionStorage !== 'undefined') {
+                    const raw = sessionStorage.getItem(cacheKey);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && now < parsed.expires && Array.isArray(parsed.items)) {
+                            const hydrated = parsed.items.map(n => ({
+                                ...n,
+                                createdAt: n.createdAt ? new Date(n.createdAt) : new Date(0)
+                            }));
+                            this._notifCache = hydrated;
+                            this._notifCacheUid = uid;
+                            this._notifCacheExpires = parsed.expires;
+                            return hydrated.slice(0, limitCount);
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
+
+        let items = [];
+        const isQuotaBackedOff = now < (this._notifQuotaBackoffUntil || 0);
+        if (DATA.adapter?.db && !isQuotaBackedOff) {
+            try {
+                // Limita a 50 documenti per proteggere la quota giornaliera gratuita Firestore
                 const q = query(
                     collection(DATA.adapter.db, 'in-app-notifications'),
-                    where('userId', '==', this.currentUser.uid)
+                    where('userId', '==', uid),
+                    limit(Math.max(1, Math.min(limitCount, 50)))
                 );
                 const s = await getDocs(q);
                 items = s.docs.map(d => ({
@@ -2473,6 +2517,10 @@ export const UI = {
                     createdAt: d.data().createdAt?.toDate ? d.data().createdAt.toDate() : (d.data().createdAt ? new Date(d.data().createdAt) : new Date(0))
                 }));
             } catch (err) {
+                const msg = String(err?.code || err?.message || '');
+                if (msg.includes('resource-exhausted') || msg.includes('Quota exceeded')) {
+                    this._notifQuotaBackoffUntil = Date.now() + 15 * 60 * 1000;
+                }
                 console.warn('[Notifications] Errore caricamento notifiche Firestore, uso cache locale:', err);
             }
         }
@@ -2486,6 +2534,24 @@ export const UI = {
 
         // Ordinamento decrescente in memoria
         items.sort((a, b) => (b.createdAt?.getTime?.() || 0) - (a.createdAt?.getTime?.() || 0));
+
+        // Cache per 3 minuti tra navigazioni pagina (evita letture ripetute ad ogni cambio schermata)
+        const expires = Date.now() + 3 * 60 * 1000;
+        this._notifCache = items;
+        this._notifCacheUid = uid;
+        this._notifCacheExpires = expires;
+        try {
+            if (typeof sessionStorage !== 'undefined') {
+                sessionStorage.setItem(cacheKey, JSON.stringify({
+                    expires,
+                    items: items.slice(0, 50).map(n => ({
+                        ...n,
+                        createdAt: n.createdAt instanceof Date ? n.createdAt.toISOString() : n.createdAt
+                    }))
+                }));
+            }
+        } catch (_) {}
+
         return items.slice(0, limitCount);
     },
     async markAllNotificationsAsRead() {
@@ -2496,10 +2562,11 @@ export const UI = {
             this._writeLocalNotifications(localList);
 
             if (DATA.adapter?.db) {
-                const unread = (await this.loadInAppNotifications(100)).filter(n => !n.read && !String(n.id).startsWith('local_'));
+                const unread = (await this.loadInAppNotifications(50)).filter(n => !n.read && !String(n.id).startsWith('local_'));
                 for (const n of unread)
                     await updateDoc(doc(DATA.adapter.db, 'in-app-notifications', n.id), { read: true });
             }
+            this._invalidateNotifCache();
             this.updateNotificationsBadge();
             this.renderNotificationsList();
         } catch (err) {
@@ -2510,7 +2577,7 @@ export const UI = {
         if (!this.currentUser)
             return;
         try {
-            const unread = (await this.loadInAppNotifications(100)).filter(n => !n.read).length;
+            const unread = (await this.loadInAppNotifications(50)).filter(n => !n.read).length;
             const badge = this.qs('#notificationsBadge');
             if (badge) {
                 badge.textContent = unread > 99 ? '99+' : unread;
@@ -2599,6 +2666,7 @@ export const UI = {
             } catch (err) {
                 console.warn('[Notifications] Errore markNotificationAsRead:', err);
             }
+            this._invalidateNotifCache();
         }
         this.updateNotificationsBadge();
         this.renderNotificationsList();

@@ -218,4 +218,53 @@ describe('API Security Hardening (fail-closed)', () => {
     expect(hsts).toContain('max-age=');
     expect(fs.existsSync(path.join(ROOT, '.vercelignore'))).toBe(true);
   });
+
+  it('STAFF_EMAILS evita chiamate Firestore e 429 restituisce 503 esplicito', async () => {
+    const sec = require(path.join(ROOT, 'api/_security.js'));
+    sec.clearStaffRoleCache();
+
+    const calledUrls = [];
+    const authOnlyFetch = async (url) => {
+      calledUrls.push(String(url));
+      if (String(url).includes('accounts:lookup')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            users: [{ localId: 'u-quota-1', email: 'Staff@Test.it', emailVerified: true, providerUserInfo: [{ providerId: 'password' }] }]
+          })
+        };
+      }
+      throw new Error(`Unexpected Firestore call: ${url}`);
+    };
+
+    const allowed = await sec.verifyStaffFromRequest(
+      { headers: { authorization: 'Bearer tok' } },
+      { env: { STAFF_EMAILS: 'other@test.it, staff@test.it' }, fetchImpl: authOnlyFetch, requireEmailVerified: true }
+    );
+    expect(allowed.ok).toBe(true);
+    expect(allowed.user.ruolo).toBe('staff');
+    expect(calledUrls.every((u) => !u.includes('firestore.googleapis.com'))).toBe(true);
+
+    const quotaFetch = async (url) => {
+      if (String(url).includes('accounts:lookup')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            users: [{ localId: 'u-quota-2', email: 'capo@test.it', emailVerified: true, providerUserInfo: [{ providerId: 'password' }] }]
+          })
+        };
+      }
+      return { ok: false, status: 429, json: async () => ({ error: 'RESOURCE_EXHAUSTED' }) };
+    };
+
+    const quotaRes = await sec.verifyStaffFromRequest(
+      { headers: { authorization: 'Bearer tok' } },
+      { env: {}, fetchImpl: quotaFetch }
+    );
+    expect(quotaRes.ok).toBe(false);
+    expect(quotaRes.status).toBe(503);
+    expect(quotaRes.error).toBe('FIRESTORE_QUOTA_EXCEEDED');
+  });
 });

@@ -11,8 +11,37 @@ class CacheManager {
         this.cache = new Map();
         this.defaultTTL = 5 * 60 * 1000; // 5 minuti
     }
+    _storageKey(key) {
+        return `maori_data_cache_${key}`;
+    }
+    _hydrateFromStorage(key) {
+        if (typeof sessionStorage === 'undefined' || key !== 'loadAll')
+            return null;
+        try {
+            const raw = sessionStorage.getItem(this._storageKey(key));
+            if (!raw)
+                return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || !parsed.value)
+                return null;
+            const entry = {
+                value: parsed.value,
+                expires: Number(parsed.expires) || 0,
+                needsRefresh: Boolean(parsed.needsRefresh),
+                timestamp: Number(parsed.timestamp) || Date.now()
+            };
+            this.cache.set(key, entry);
+            return entry;
+        }
+        catch {
+            return null;
+        }
+    }
     get(key, allowStale = false) {
-        const entry = this.cache.get(key);
+        let entry = this.cache.get(key);
+        if (!entry) {
+            entry = this._hydrateFromStorage(key);
+        }
         if (!entry)
             return null;
         const now = Date.now();
@@ -25,27 +54,51 @@ class CacheManager {
             return entry.value;
         }
         this.cache.delete(key);
+        try {
+            if (typeof sessionStorage !== 'undefined' && key === 'loadAll') {
+                sessionStorage.removeItem(this._storageKey(key));
+            }
+        }
+        catch { }
         return null;
     }
     set(key, value, ttl = null) {
-        const expires = Date.now() + (ttl || this.defaultTTL);
-        this.cache.set(key, {
+        const entry = {
             value,
-            expires,
+            expires: Date.now() + (ttl || this.defaultTTL),
             needsRefresh: false,
             timestamp: Date.now()
-        });
+        };
+        this.cache.set(key, entry);
+        if (typeof sessionStorage !== 'undefined' && key === 'loadAll') {
+            try {
+                sessionStorage.setItem(this._storageKey(key), JSON.stringify(entry));
+            }
+            catch { }
+        }
     }
     invalidate(key = null) {
         if (key === null) {
             this.cache.clear();
+            try {
+                if (typeof sessionStorage !== 'undefined') {
+                    sessionStorage.removeItem(this._storageKey('loadAll'));
+                }
+            }
+            catch { }
         }
         else {
             this.cache.delete(key);
+            try {
+                if (typeof sessionStorage !== 'undefined' && key === 'loadAll') {
+                    sessionStorage.removeItem(this._storageKey(key));
+                }
+            }
+            catch { }
         }
     }
     needsRefresh(key) {
-        const entry = this.cache.get(key);
+        const entry = this.cache.get(key) || this._hydrateFromStorage(key);
         return entry ? (entry.needsRefresh || Date.now() > entry.expires) : true;
     }
 }

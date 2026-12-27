@@ -17,6 +17,22 @@ const STATIC_ALLOWED_ORIGINS = new Set([
   'https://presenziariomaori.web.app'
 ]);
 
+const STAFF_ROLE_CACHE_TTL_MS = 5 * 60 * 1000;
+const staffRoleCache = new Map();
+
+function parseEmailList(raw) {
+  return new Set(
+    String(raw || '')
+      .split(/[,;\s]+/)
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+function clearStaffRoleCache() {
+  staffRoleCache.clear();
+}
+
 const VERCEL_PREVIEW_ORIGIN_RE = /^https:\/\/maoriapp(?:-[a-z0-9-]+)?\.vercel\.app$/i;
 const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/i;
 
@@ -193,37 +209,61 @@ async function verifyStaffFromRequest(req, options = {}) {
     }
   }
 
+  const userEmail = String(user.email || '').trim().toLowerCase();
+  const adminEmails = parseEmailList(readEnvVar('ADMIN_EMAILS', env));
+  const staffEmails = parseEmailList(readEnvVar('STAFF_EMAILS', env));
+
   const requireAdminOnly = allowedRoles.every((r) => ADMIN_ROLES.includes(r));
   if (claimRole === 'admin' || (!requireAdminOnly && claimRole === 'staff')) {
     ruolo = claimRole;
+  } else if (adminEmails.has(userEmail)) {
+    ruolo = 'admin';
+  } else if (!requireAdminOnly && staffEmails.has(userEmail)) {
+    ruolo = 'staff';
   } else {
-    let staffResp;
-    try {
-      const staffUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/staff/${encodeURIComponent(user.localId)}`;
-      staffResp = await fetchImpl(staffUrl, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${idToken}` }
-      });
-    } catch (_) {
-      return {
-        ok: false,
-        status: 502,
-        error: 'RBAC_CHECK_FAILED',
-        message: 'Impossibile verificare i permessi staff.'
-      };
-    }
+    const cached = staffRoleCache.get(user.localId);
+    if (cached && cached.expiresAt > Date.now()) {
+      ruolo = cached.ruolo;
+    } else {
+      let staffResp;
+      try {
+        const staffUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/staff/${encodeURIComponent(user.localId)}`;
+        staffResp = await fetchImpl(staffUrl, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${idToken}` }
+        });
+      } catch (_) {
+        return {
+          ok: false,
+          status: 502,
+          error: 'RBAC_CHECK_FAILED',
+          message: 'Impossibile verificare i permessi staff.'
+        };
+      }
 
-    if (!staffResp || !staffResp.ok) {
-      return {
-        ok: false,
-        status: 403,
-        error: 'FORBIDDEN',
-        message: 'Accesso riservato allo staff autorizzato.'
-      };
-    }
+      if (!staffResp || !staffResp.ok) {
+        if (staffResp && staffResp.status === 429) {
+          return {
+            ok: false,
+            status: 503,
+            error: 'FIRESTORE_QUOTA_EXCEEDED',
+            message: 'Quota giornaliera Firestore esaurita. Configura STAFF_EMAILS su Vercel o un custom claim Firebase Auth.'
+          };
+        }
+        return {
+          ok: false,
+          status: 403,
+          error: 'FORBIDDEN',
+          message: 'Accesso riservato allo staff autorizzato.'
+        };
+      }
 
-    const staffDoc = await staffResp.json().catch(() => null);
-    ruolo = String(staffDoc?.fields?.ruolo?.stringValue || staffDoc?.fields?.role?.stringValue || '');
+      const staffDoc = await staffResp.json().catch(() => null);
+      ruolo = String(staffDoc?.fields?.ruolo?.stringValue || staffDoc?.fields?.role?.stringValue || '');
+      if (ruolo) {
+        staffRoleCache.set(user.localId, { ruolo, expiresAt: Date.now() + STAFF_ROLE_CACHE_TTL_MS });
+      }
+    }
   }
 
   if (!allowedRoles.includes(ruolo)) {
@@ -322,6 +362,8 @@ module.exports = {
   extractBearerToken,
   hasValidCronSecret,
   verifyStaffFromRequest,
+  clearStaffRoleCache,
+  parseEmailList,
   isSafeRelativeUrl,
   isPrivateOrReservedIp
 };
