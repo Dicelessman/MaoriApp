@@ -403,6 +403,11 @@ class MainActivity : ComponentActivity() {
 
         swipe.setOnRefreshListener {
             offlineError = null
+            wv.clearCache(true)
+            wv.evaluateJavascript(
+                "(function(){try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});}}catch(e){}})();",
+                null
+            )
             wv.reload()
         }
         // Evita refresh accidentali quando si scrolla dentro tabelle/pagine
