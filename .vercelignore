@@ -1,6 +1,7 @@
-# Esclusione file interni, config build, segreti e artefatti dal deploy Vercel
-vite.config.js
-vitest.config.js
+# Esclusione file interni, segreti, backup e sorgenti non necessari al build Vercel
+# Nota: outputDirectory in vercel.json e' "dist", quindi i file di build root
+# (package.json, vite.config.js, build-config.js, sync-dist.js) NON vengono pubblicati
+# ma DEVONO restare disponibili nel container di build.
 *.patch
 *.sh
 *.md
@@ -16,15 +17,11 @@ android/
 pencils-and-powers/
 firestore.rules
 firebase.json
-package.json
-package-lock.json
+vitest.config.js
 tsconfig.json
 types.d.ts
-build-config.js
-sync-dist.js
 snippet_add_date.html
 .agents/
 .cursor/
 .github/
-core/
 dist/.git/
