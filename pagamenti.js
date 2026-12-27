@@ -155,13 +155,14 @@ UI.renderPaymentsPerActivity = function () {
     const ds = isNaN(d) ? '' : d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     // Lista di chi ha pagato con dropdown per modificare
+    const escInner = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
     const listPaid = whoPaid.map(x => {
       const presence = x.presence || { pagato: false, tipoPagamento: null };
       return `
         <li class="flex justify-between items-center gap-2 py-1.5 border-b border-gray-100 dark:border-gray-700/60 last:border-0">
-          <span class="text-sm font-medium text-gray-800 dark:text-gray-200">${x.scout.nome} ${x.scout.cognome}</span>
+          <span class="text-sm font-medium text-gray-800 dark:text-gray-200">${escInner(x.scout.nome)} ${escInner(x.scout.cognome)}</span>
           <select class="payment-select text-xs font-semibold border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-white rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-green-500 shadow-sm" ${disabled}
-            onchange="UI.updatePaymentCombined({value:this.value, scoutId:'${x.scout.id}', activityId:'${a.id}'})">
+            onchange="UI.updatePaymentCombined({value:this.value, scoutId:'${escInner(x.scout.id)}', activityId:'${escInner(a.id)}'})">
             <option value="" ${!presence.pagato ? 'selected' : ''}>Non Pagato</option>
             <option value="Contanti" ${(presence.pagato && presence.tipoPagamento === 'Contanti') ? 'selected' : ''}>Contanti</option>
             <option value="Satispay" ${(presence.pagato && presence.tipoPagamento === 'Satispay') ? 'selected' : ''}>Satispay</option>
@@ -175,9 +176,9 @@ UI.renderPaymentsPerActivity = function () {
       const presence = x.presence || { pagato: false, tipoPagamento: null };
       return `
         <li class="flex justify-between items-center gap-2 py-1.5 border-b border-gray-100 dark:border-gray-700/60 last:border-0">
-          <span class="text-sm font-medium text-gray-800 dark:text-gray-200">${x.scout.nome} ${x.scout.cognome}</span>
+          <span class="text-sm font-medium text-gray-800 dark:text-gray-200">${escInner(x.scout.nome)} ${escInner(x.scout.cognome)}</span>
           <select class="payment-select text-xs font-semibold border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-white rounded-lg px-2.5 py-1 focus:ring-2 focus:ring-green-500 shadow-sm" ${disabled}
-            onchange="UI.updatePaymentCombined({value:this.value, scoutId:'${x.scout.id}', activityId:'${a.id}'})">
+            onchange="UI.updatePaymentCombined({value:this.value, scoutId:'${escInner(x.scout.id)}', activityId:'${escInner(a.id)}'})">
             <option value="" ${!presence.pagato ? 'selected' : ''}>Non Pagato</option>
             <option value="Contanti" ${(presence.pagato && presence.tipoPagamento === 'Contanti') ? 'selected' : ''}>Contanti</option>
             <option value="Satispay" ${(presence.pagato && presence.tipoPagamento === 'Satispay') ? 'selected' : ''}>Satispay</option>
@@ -187,15 +188,24 @@ UI.renderPaymentsPerActivity = function () {
     }).join('');
 
     const pct = expected > 0 ? Math.round((collected / expected) * 100) : 0;
+    const esc = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+    const pctBadgeClass = expected <= 0
+      ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+      : (pct >= 100
+        ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'
+        : (pct >= 50
+          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+          : 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300'));
+    const pctLabel = expected <= 0 ? 'Nessun presente' : `${pct}% incassato`;
 
     return `
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 transition hover:shadow-md">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-700">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-base font-bold text-gray-900 dark:text-gray-100">${a.tipo}${a.descrizione ? ' — ' + a.descrizione : ''}</span>
-              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
-                ${pct}% incassato
+              <span class="text-base font-bold text-gray-900 dark:text-gray-100">${esc(a.tipo)}${a.descrizione ? ' — ' + esc(a.descrizione) : ''}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded ${pctBadgeClass}">
+                ${pctLabel}
               </span>
             </div>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${ds} • Quota: € ${costo.toFixed(2)}/persona</p>

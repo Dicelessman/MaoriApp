@@ -2,11 +2,11 @@
   "name": "Scout Maori - Presenziario",
   "short_name": "Presenziario",
   "description": "Registro presenze e gestione Reparto Scout Maori",
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#16a34a",
+  "theme_color": "#15803d",
   "scope": "/",
   "shortcuts": [
     { "name": "Presenze", "short_name": "Presenze", "url": "/presenze.html", "description": "Segna le presenze alle attività" },

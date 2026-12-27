@@ -8,7 +8,12 @@ import { RICETTE_BASE } from '../ricette-base.js';
 export class LocalAdapter {
     state;
     constructor() {
-        const saved = JSON.parse(localStorage.getItem('presenziario-state') || '{}');
+        let saved = {};
+        try {
+            saved = JSON.parse(localStorage.getItem('presenziario-state') || '{}') || {};
+        } catch {
+            saved = {};
+        }
         const now = new Date();
         const past1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14);
         const past2 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
@@ -59,8 +64,8 @@ export class LocalAdapter {
                 }
             ],
             staff: saved.staff || [
-                { id: 'st1', nome: 'Giulia', cognome: 'Esposito' },
-                { id: 'st2', nome: 'Marco', cognome: 'Gallo' }
+                { id: 'st1', uid: 'st1', nome: 'Giulia', cognome: 'Esposito', email: 'demo@scoutmaori.it', ruolo: 'CR' },
+                { id: 'st2', uid: 'st2', nome: 'Marco', cognome: 'Gallo', email: 'vice@scoutmaori.it', ruolo: 'VCR' }
             ],
             activities: saved.activities || [
                 { id: 'a1', tipo: 'Uscita', data: past1, descrizione: 'Uscita al lago', costo: '10' },
@@ -257,11 +262,13 @@ export class LocalAdapter {
         console.log('LocalAdapter: deleteActivity', { id, currentUser: currentUser?.email });
     }
     // Staff
-    async addStaff({ nome, cognome, email }, currentUser) {
+    async addStaff({ nome, cognome, email, ruolo }, currentUser) {
+        const allowedRoles = ['CR', 'VCR', 'SiSR', 'RiS'];
+        const safeRuolo = allowedRoles.includes(ruolo) ? ruolo : 'SiSR';
         const id = 'st' + (Math.random().toString(36).slice(2, 8));
-        this.state.staff.push({ id, nome, cognome, email });
+        this.state.staff.push({ id, nome, cognome, email, ruolo: safeRuolo });
         this.persist();
-        console.log('LocalAdapter: addStaff', { nome, cognome, email, id, currentUser: currentUser?.email });
+        console.log('LocalAdapter: addStaff', { nome, cognome, email, ruolo: safeRuolo, id, currentUser: currentUser?.email });
         return id;
     }
     async updateStaff({ id, nome, cognome, email, ruolo }, currentUser) {
@@ -733,19 +740,36 @@ export class LocalAdapter {
         req.status = 'approved';
         req.approvedBy = currentUser?.email || 'admin';
         req.updatedAt = new Date().toISOString();
-        if (!this.state.staff) this.state.staff = [];
-        const alreadyInStaff = this.state.staff.some(s => (s.email || '').toLowerCase() === req.email.toLowerCase());
-        if (!alreadyInStaff) {
-            this.state.staff.push({
-                id: 'st_' + Math.random().toString(36).slice(2, 8),
-                nome: req.nome,
-                cognome: req.cognome,
-                email: req.email,
-                ruolo: req.ruoloRichiesto,
-                uid: req.uid || null,
-                approvedBy: currentUser?.email || null,
-                approvedAt: new Date().toISOString()
-            });
+        const isScout = String(req.ruoloRichiesto || '').toLowerCase() === 'esploratore';
+        if (isScout) {
+            if (!this.state.scouts) this.state.scouts = [];
+            const alreadyInScouts = this.state.scouts.some(s => (s.anag_email || '').toLowerCase() === (req.email || '').toLowerCase());
+            if (!alreadyInScouts) {
+                this.state.scouts.push({
+                    id: 's_' + Math.random().toString(36).slice(2, 8),
+                    nome: req.nome,
+                    cognome: req.cognome,
+                    anag_email: req.email,
+                    uid: req.uid || null,
+                    approvedBy: currentUser?.email || null,
+                    approvedAt: new Date().toISOString()
+                });
+            }
+        } else {
+            if (!this.state.staff) this.state.staff = [];
+            const alreadyInStaff = this.state.staff.some(s => (s.email || '').toLowerCase() === (req.email || '').toLowerCase());
+            if (!alreadyInStaff) {
+                this.state.staff.push({
+                    id: 'st_' + Math.random().toString(36).slice(2, 8),
+                    nome: req.nome,
+                    cognome: req.cognome,
+                    email: req.email,
+                    ruolo: req.ruoloRichiesto,
+                    uid: req.uid || null,
+                    approvedBy: currentUser?.email || null,
+                    approvedAt: new Date().toISOString()
+                });
+            }
         }
         this.persist();
         console.log('LocalAdapter: approveAccessRequest', { requestId, currentUser: currentUser?.email });

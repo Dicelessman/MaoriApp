@@ -4,6 +4,20 @@
  * senza MAI esporre il token associativo al browser.
  */
 
+async function getFirebaseIdToken() {
+  try {
+    const winUser = (typeof window !== 'undefined')
+      ? (window.UI?.currentUser || window.DATA?.adapter?.auth?.currentUser || window.MAORI_AUTH?.currentUser || null)
+      : null;
+    if (winUser && typeof winUser.getIdToken === 'function') {
+      return await winUser.getIdToken();
+    }
+  } catch (_) {
+    // Nessun token disponibile (es. test Node o modalità demo)
+  }
+  return null;
+}
+
 export class CngeiService {
   constructor(baseUrl = '/api/cngei') {
     this.baseUrl = baseUrl.replace(/\/$/, '');
@@ -23,6 +37,17 @@ export class CngeiService {
       ...(options.headers || {})
     };
 
+    try {
+      if (!headers['Authorization']) {
+        const idToken = await getFirebaseIdToken();
+        if (idToken) {
+          headers['Authorization'] = `Bearer ${idToken}`;
+        }
+      }
+    } catch (_) {
+      // Lascia gestire l'eventuale 401 dal server
+    }
+
     if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
       headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(options.body);
@@ -38,7 +63,12 @@ export class CngeiService {
         } catch {
           errData = { message: `HTTP ${response.status} ${response.statusText}` };
         }
-        const error = new Error(errData.message || errData.error || `Errore richiesta CNGEI: HTTP ${response.status}`);
+        const defaultMsg = response.status === 401
+          ? 'Sessione non valida o scaduta: effettua nuovamente il login.'
+          : (response.status === 403
+            ? 'Accesso negato: funzione riservata allo staff autorizzato.'
+            : `Errore richiesta CNGEI: HTTP ${response.status}`);
+        const error = new Error(errData.message || errData.error || defaultMsg);
         error.status = response.status;
         error.data = errData;
         throw error;

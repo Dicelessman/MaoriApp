@@ -3,7 +3,7 @@
  * @module core/firebase
  */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getFirestore, collection, doc, getDocs, addDoc, setDoc, deleteDoc, updateDoc, onSnapshot, getDoc, query, limit, startAfter, orderBy, where, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, addDoc, setDoc, deleteDoc, updateDoc, getDoc, query, limit, startAfter, orderBy, where, Timestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-messaging.js";
 // Init Config
@@ -39,5 +39,5 @@ const cols = {
 };
 export { app, db, auth, messaging, cols, 
 // Re-export specific Firebase functions used by adapters
-collection, doc, getDocs, addDoc, setDoc, deleteDoc, updateDoc, onSnapshot, getDoc, query, limit, startAfter, orderBy, where, Timestamp, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, getToken, onMessage };
+collection, doc, getDocs, addDoc, setDoc, deleteDoc, updateDoc, getDoc, query, limit, startAfter, orderBy, where, Timestamp, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, getToken, onMessage };
 //# sourceMappingURL=firebase.js.map

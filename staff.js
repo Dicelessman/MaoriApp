@@ -61,7 +61,7 @@ UI.setupStaffEventListeners = function() {
     const nome = this.qs('#staffNome').value.trim();
     const cognome = this.qs('#staffCognome').value.trim();
     const email = this.qs('#staffEmail').value.trim().toLowerCase();
-    const ruolo = this.qs('#staffRuolo')?.value || 'CR';
+    const ruolo = this.qs('#staffRuolo')?.value || 'SiSR';
     
     // Check duplicati email
     if (this.checkDuplicateStaffEmail(email)) {
@@ -106,7 +106,7 @@ UI.renderStaff = function() {
   if (!list) return;
 
   const sortedStaff = [...(this.state.staff || [])].sort((a, b) =>
-    a.nome.localeCompare(b.nome) || a.cognome.localeCompare(b.cognome)
+    (a.nome || '').localeCompare(b.nome || '') || (a.cognome || '').localeCompare(b.cognome || '')
   );
 
   this.renderInBatches({
@@ -114,8 +114,9 @@ UI.renderStaff = function() {
     items: sortedStaff,
     batchSize: 200,
     onComplete: () => {
-      // Setup swipe delete dopo il rendering
-      if (this.currentUser && 'ontouchstart' in window) {
+      // Setup swipe delete dopo il rendering (una sola volta sul container)
+      if (this.currentUser && 'ontouchstart' in window && !list._swipeBound) {
+        list._swipeBound = true;
         this.setupSwipeDelete(list, (staffId) => {
           this.confirmDeleteStaff(staffId);
         }, '.swipeable-item', 'data-id');
@@ -185,10 +186,11 @@ UI.renderStaff = function() {
         });
       }
       
-      // Setup pull-to-refresh
+      // Setup pull-to-refresh (una sola volta sul container)
       if ('ontouchstart' in window) {
         const scrollContainer = list.closest('.bg-gray-50') || list.parentElement;
-        if (scrollContainer) {
+        if (scrollContainer && !scrollContainer._ptrBound) {
+          scrollContainer._ptrBound = true;
           this.setupPullToRefresh(scrollContainer, async () => {
             this.showLoadingOverlay('Aggiornamento dati...');
             try {
@@ -214,41 +216,44 @@ UI.renderStaff = function() {
         'RiS':  'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300',
         'Esploratore': 'bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300'
       }[member.ruolo] || 'bg-gray-100 text-gray-600';
+      const esc = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
       const ruoloLabel = member.ruolo || '—';
       return `
-      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex justify-between items-center swipeable-item" data-id="${member.id}" data-item-id="${member.id}">
+      <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 flex justify-between items-center swipeable-item" data-id="${esc(member.id)}" data-item-id="${esc(member.id)}">
         <div class="flex-1">
           <div class="flex items-center gap-2 flex-wrap">
-            <h4 class="font-medium text-gray-900">${member.nome} ${member.cognome}</h4>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${ruoloBadgeColor}">${ruoloLabel}</span>
+            <h4 class="font-medium text-gray-900">${esc(member.nome)} ${esc(member.cognome)}</h4>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${ruoloBadgeColor}">${esc(ruoloLabel)}</span>
           </div>
           <div class="flex items-center gap-2 mt-0.5">
-            <span class="text-sm text-gray-600">${member.email || ''}</span>
+            <span class="text-sm text-gray-600">${esc(member.email || '')}</span>
             ${member.email ? `
               <button 
                 type="button" 
                 class="btn-contact-action btn-contact-email !w-6 !h-6 !p-0 rounded text-xs shadow-none" 
                 data-contact-action="email" 
-                data-value="${member.email}" 
-                title="Invia email a ${member.nome}"
+                data-value="${esc(member.email)}" 
+                title="Invia email a ${esc(member.nome)}"
                 aria-label="Invia email"
               >
                 <svg class="!w-3 !h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2z"/></svg>
               </button>` : ''}
           </div>
-          <p class="text-xs text-gray-400 mt-0.5">ID: ${member.id}</p>
+          <p class="text-xs text-gray-500 mt-0.5">ID: ${esc(member.id)}</p>
         </div>
         <div class="flex gap-2">
           <button 
-            onclick="UI.openEditStaffModal('${member.id}')" 
+            onclick="UI.openEditStaffModal('${esc(member.id)}')" 
             class="p-2 text-gray-500 hover:text-green-600 rounded-full"
+            aria-label="Modifica staff"
             ${this.currentUser ? '' : 'disabled'}
           >
             ✏️
           </button>
           <button 
-            onclick="UI.confirmDeleteStaff('${member.id}')" 
+            onclick="UI.confirmDeleteStaff('${esc(member.id)}')" 
             class="p-2 text-gray-500 hover:text-red-600 rounded-full"
+            aria-label="Elimina staff"
             ${this.currentUser ? '' : 'disabled'}
           >
             🗑️
@@ -274,7 +279,7 @@ UI.openEditStaffModal = function(id) {
   this.qs('#editStaffCognome').value = member.cognome || '';
   this.qs('#editStaffEmail').value = member.email || '';
   const ruoloSel = this.qs('#editStaffRuolo');
-  if (ruoloSel) ruoloSel.value = member.ruolo || 'CR';
+  if (ruoloSel) ruoloSel.value = member.ruolo || 'SiSR';
 
   this.showModal('editStaffModal');
 };

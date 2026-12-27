@@ -115,8 +115,8 @@ export function findMatchingMeeting(activity, existingMeetings = []) {
     const mTitle = (m.title || '').toLowerCase();
     if (actDesc && mTitle.includes(actDesc)) return true;
     if (actTipo && mTitle.includes(actTipo)) return true;
-    return true; // Stessa data per la stessa compagine
-  });
+    return false;
+  }) || null;
 }
 
 /**

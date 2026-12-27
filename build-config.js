@@ -54,16 +54,21 @@ if (missing.length > 0) {
   console.warn('\n  Configura le variabili d\'ambiente in Vercel Project Settings.');
 }
 
-// Sincronizza cartella img verso dist/img se presente
+// Sincronizza config.js e cartella img verso dist/ se presente
+const distDir = path.join(__dirname, 'dist');
 const srcImg = path.join(__dirname, 'img');
-const distImg = path.join(__dirname, 'dist', 'img');
+const distImg = path.join(distDir, 'img');
 try {
+  if (fs.existsSync(distDir)) {
+    fs.copyFileSync(configPath, path.join(distDir, 'config.js'));
+    console.log('✓ config.js sincronizzato in dist/config.js');
+  }
   if (fs.existsSync(srcImg)) {
     fs.mkdirSync(distImg, { recursive: true });
     fs.cpSync(srcImg, distImg, { recursive: true });
     console.log('✓ Asset img/ sincronizzati in dist/img');
   }
 } catch (e) {
-  console.warn('Avviso sincronizzazione img:', e.message);
+  console.warn('Avviso sincronizzazione asset dist:', e.message);
 }
 

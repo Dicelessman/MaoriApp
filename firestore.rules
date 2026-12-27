@@ -28,20 +28,20 @@ service cloud.firestore {
     //     userId, userEmail, text, timestamp. Optional: editedAt.
     //   - activity-templates/{templateId}: template personali staff.
     //   - budgets/{activityId}: budget attività (solo staff).
-    //   - configuration/{configId}: configurazione app (lettura autenticati, scrittura staff).
-    //   - user-preferences/{userId}: preferenze utente (solo proprietario).
-    //   - fcm-tokens/{userId}: token notifiche push (solo proprietario).
-    //   - in-app-notifications/{docId}: notifiche in-app (solo proprietario).
-    //   - scadenze/{deadlineId}: scadenze staff/reparto. Required: titolo, createdAt.
-    //   - scorte/{scortaId}: inventario scorte. Required: nome.
-    //   - liste_scorte/{listaId}: liste scorte. Required: nome.
-    //   - gara_categories/{catId}: categorie gara pattuglie. Required: nome.
-    //   - gara_punti/{puntiId}: punteggi gara pattuglie. Required: squadriglia|pattuglia.
+    //   - configuration/{configId}: configurazione app (lettura autenticati verificati, scrittura admin).
+    //   - user-preferences/{userId}: preferenze utente (solo proprietario non anonimo).
+    //   - fcm-tokens/{userId}: token notifiche push (solo proprietario non anonimo).
+    //   - in-app-notifications/{docId}: notifiche in-app (solo proprietario non anonimo).
+    //   - scadenze/{deadlineId}: scadenze staff/reparto (solo staff). Required: titolo, createdAt.
+    //   - scorte/{scortaId}: inventario scorte (solo staff). Required: nome.
+    //   - liste_scorte/{listaId}: liste scorte (solo staff). Required: nome.
+    //   - gara_categories/{catId}: categorie gara pattuglie (solo staff). Required: nome.
+    //   - gara_punti/{puntiId}: punteggi gara pattuglie (solo staff). Required: squadriglia|pattuglia.
     //   - access_requests/{requestId}: richieste accesso nuovi utenti.
     //     Required: uid, nome, cognome, email, ruoloRichiesto, status ('pending').
-    //   - ricette/{ricettaId}: ricette (lettura pubblica, scrittura staff).
-    //   - menu/{menuId}: menu campi/uscite (lettura autenticati, scrittura staff).
-    //   - alimenti/{alimentoId}: alimenti (lettura pubblica, scrittura staff).
+    //   - ricette/{ricettaId}: ricette (lettura autenticati non anonimi, scrittura staff).
+    //   - menu/{menuId}: menu campi/uscite (lettura e scrittura solo staff).
+    //   - alimenti/{alimentoId}: alimenti (lettura autenticati non anonimi, scrittura staff).
     //
     // ===============================================================
 
@@ -54,7 +54,9 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Verifica che l'utente sia autenticato con provider non anonimo ed email presente
+    // Verifica che l'utente sia autenticato con provider non anonimo ed email presente.
+    // Nota operativa: aggiungere `&& request.auth.token.email_verified == true` non appena
+    // il frontend attiverà l'invio di sendEmailVerification() agli utenti email/password.
     function isVerifiedNonAnon() {
       return isAuthenticated()
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
@@ -236,23 +238,35 @@ service cloud.firestore {
 
     function isValidAccessRequest(data) {
       return data.keys().hasAll(['uid', 'nome', 'cognome', 'email', 'ruoloRichiesto', 'status'])
+        && data.keys().size() <= 12
         && data.uid == request.auth.uid
         && request.auth.token.email != null
-        && data.email == request.auth.token.email
+        && data.email.lower() == request.auth.token.email.lower()
         && isValidEmail(data.email)
         && isValidNonEmptyString(data.nome, 100)
         && isValidNonEmptyString(data.cognome, 100)
         && data.ruoloRichiesto in ['CR', 'VCR', 'SiSR', 'RiS', 'esploratore']
-        && data.status == 'pending';
+        && data.status == 'pending'
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidNotification(data) {
+      return data.userId == request.auth.uid
+        && data.keys().size() <= 16
+        && (!('title' in data) || (data.title is string && data.title.size() <= 300))
+        && (!('body' in data) || (data.body is string && data.body.size() <= 1000))
+        && (!('url' in data) || data.url == null || (data.url is string && data.url.size() <= 500 && !data.url.matches('(?i)^(javascript|data|vbscript):.*')))
+        && (!('read' in data) || data.read is bool);
     }
 
     // ============== COLLEZIONE: scouts ==============
     match /scouts/{scoutId} {
-      // Lettura: solo staff oppure l'esploratore proprietario del proprio profilo
+      // Lettura: solo staff oppure l'esploratore proprietario del proprio profilo (match email case-insensitive)
       allow read: if isStaff()
-        || (isAuthenticated() && (
+        || (isVerifiedNonAnon() && (
           resource.data.get('uid', '') == request.auth.uid
-          || (request.auth.token.email != null && resource.data.get('anag_email', '') == request.auth.token.email)
+          || (resource.data.get('anag_email', '') is string && resource.data.get('anag_email', '').lower() == request.auth.token.email.lower())
         ));
 
       // Creazione: solo staff autorizzato
@@ -269,12 +283,12 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: staff ==============
     match /staff/{staffId} {
-      // Lettura: staff autorizzato oppure l'utente sul proprio documento
+      // Lettura: staff autorizzato oppure l'utente sul proprio documento (match email case-insensitive)
       allow read: if isStaff()
-        || (isAuthenticated() && (
+        || (isVerifiedNonAnon() && (
           staffId == request.auth.uid
           || resource.data.get('uid', '') == request.auth.uid
-          || (request.auth.token.email != null && resource.data.get('email', '') == request.auth.token.email)
+          || (resource.data.get('email', '') is string && resource.data.get('email', '').lower() == request.auth.token.email.lower())
         ));
 
       // Creazione, aggiornamento ed eliminazione: solo admin (CR, VCR o claim admin)
@@ -290,8 +304,8 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: activities ==============
     match /activities/{activityId} {
-      // Lettura: utenti autenticati (calendario condiviso)
-      allow read: if isAuthenticated();
+      // Lettura: utenti autenticati non anonimi (calendario condiviso)
+      allow read: if isVerifiedNonAnon();
 
       // Creazione: solo staff autorizzato
       allow create: if isStaff() && isValidActivity(request.resource.data);
@@ -382,33 +396,33 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: configuration ==============
     match /configuration/{configId} {
-      // Lettura: utenti autenticati (necessaria per Home/Calendario)
-      allow read: if isAuthenticated();
+      // Lettura: utenti autenticati non anonimi (necessaria per Home/Calendario/pattuglie)
+      allow read: if isVerifiedNonAnon();
 
-      // Scrittura: solo staff autorizzato
-      allow write: if isStaff();
+      // Scrittura: solo admin (CR, VCR o claim admin)
+      allow write: if isAdmin();
     }
 
     // ============== COLLEZIONE: user-preferences ==============
     match /user-preferences/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if isVerifiedNonAnon() && isOwner(userId);
     }
 
     // ============== COLLEZIONE: fcm-tokens ==============
     match /fcm-tokens/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if isVerifiedNonAnon() && isOwner(userId);
     }
 
     // ============== COLLEZIONE: in-app-notifications ==============
     match /in-app-notifications/{docId} {
-      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedNonAnon() && isValidNotification(request.resource.data);
+      allow read, update, delete: if isVerifiedNonAnon() && resource.data.userId == request.auth.uid;
     }
 
     // ============== COLLEZIONE: scadenze ==============
     match /scadenze/{deadlineId} {
-      // Lettura: utenti autenticati
-      allow read: if isAuthenticated();
+      // Lettura: solo staff autorizzato (può includere promemoria sanitari/interni)
+      allow read: if isStaff();
 
       // Creazione: solo staff autorizzato
       allow create: if isStaff() && isValidScadenza(request.resource.data);
@@ -424,8 +438,8 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: scorte ==============
     match /scorte/{scortaId} {
-      // Lettura: utenti autenticati
-      allow read: if isAuthenticated();
+      // Lettura: solo staff autorizzato (inventario/costi interni)
+      allow read: if isStaff();
 
       // Creazione: solo staff autorizzato
       allow create: if isStaff() && isValidScorta(request.resource.data);
@@ -441,8 +455,8 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: liste_scorte ==============
     match /liste_scorte/{listaId} {
-      // Lettura: utenti autenticati
-      allow read: if isAuthenticated();
+      // Lettura: solo staff autorizzato
+      allow read: if isStaff();
 
       // Creazione: solo staff autorizzato
       allow create: if isStaff() && isValidListaScorte(request.resource.data);
@@ -458,8 +472,8 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: gara_categories ==============
     match /gara_categories/{catId} {
-      // Lettura: utenti autenticati
-      allow read: if isAuthenticated();
+      // Lettura: solo staff autorizzato (coerente con data-roles in shared.html)
+      allow read: if isStaff();
 
       // Creazione: solo staff autorizzato
       allow create: if isStaff() && isValidGaraCategory(request.resource.data);
@@ -475,8 +489,8 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: gara_punti ==============
     match /gara_punti/{puntiId} {
-      // Lettura: utenti autenticati
-      allow read: if isAuthenticated();
+      // Lettura: solo staff autorizzato (coerente con data-roles in shared.html)
+      allow read: if isStaff();
 
       // Creazione: solo staff autorizzato
       allow create: if isStaff() && isValidGaraPunti(request.resource.data);
@@ -494,10 +508,10 @@ service cloud.firestore {
     match /access_requests/{requestId} {
       // Lettura: staff autorizzato oppure l'utente che ha inviato la propria richiesta
       allow read: if isStaff()
-        || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
+        || (isVerifiedNonAnon() && resource.data.get('uid', '') == request.auth.uid);
 
-      // Creazione: qualsiasi utente autenticato per sé stesso con stato 'pending'
-      allow create: if isAuthenticated() && isValidAccessRequest(request.resource.data);
+      // Creazione: utente non anonimo per sé stesso con stato 'pending'
+      allow create: if isVerifiedNonAnon() && isValidAccessRequest(request.resource.data);
 
       // Aggiornamento ed eliminazione: solo admin (CR, VCR o claim admin)
       allow update, delete: if isAdmin();
@@ -505,19 +519,19 @@ service cloud.firestore {
 
     // ============== COLLEZIONE: ricette ==============
     match /ricette/{ricettaId} {
-      allow read: if true;
+      allow read: if isVerifiedNonAnon();
       allow create, update, delete: if isStaff();
     }
 
     // ============== COLLEZIONE: menu ==============
     match /menu/{menuId} {
-      allow read: if isAuthenticated();
+      allow read: if isStaff();
       allow create, update, delete: if isStaff();
     }
 
     // ============== COLLEZIONE: alimenti ==============
     match /alimenti/{alimentoId} {
-      allow read: if true;
+      allow read: if isVerifiedNonAnon();
       allow create, update, delete: if isStaff();
     }
 

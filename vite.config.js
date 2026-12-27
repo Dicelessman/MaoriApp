@@ -4,7 +4,7 @@ import { resolve } from 'path';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
-    const cngeiToken = env.CNGEI_API_TOKEN || process.env.CNGEI_API_TOKEN || 'g1yFQNKt4IF-hRfDJHh7_lCU7mqDDdkNdxlcbtykYg4';
+    const cngeiToken = env.CNGEI_API_TOKEN || process.env.CNGEI_API_TOKEN || '';
 
     return {
         // Configure root to current directory
@@ -23,10 +23,26 @@ export default defineConfig(({ mode }) => {
                             try {
                                 const urlObj = new URL(req.url, 'http://localhost');
                                 const handler = (await import('./api/ricetta-import.js')).default || require('./api/ricetta-import.js');
+                                let body = {};
+                                if (req.method === 'POST') {
+                                    const chunks = [];
+                                    let size = 0;
+                                    for await (const chunk of req) {
+                                        size += chunk.length;
+                                        if (size > 64 * 1024) break;
+                                        chunks.push(chunk);
+                                    }
+                                    try {
+                                        body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+                                    } catch (_) {
+                                        body = {};
+                                    }
+                                }
                                 const customReq = {
                                     method: req.method,
+                                    headers: req.headers,
                                     query: Object.fromEntries(urlObj.searchParams.entries()),
-                                    body: {}
+                                    body
                                 };
                                 const customRes = {
                                     setHeader: (k, v) => res.setHeader(k, v),
@@ -45,7 +61,7 @@ export default defineConfig(({ mode }) => {
                             } catch (err) {
                                 res.statusCode = 500;
                                 res.setHeader('Content-Type', 'application/json');
-                                res.end(JSON.stringify({ error: err.message }));
+                                res.end(JSON.stringify({ error: 'INTERNAL_ERROR' }));
                             }
                             return;
                         }
@@ -63,9 +79,7 @@ export default defineConfig(({ mode }) => {
                     changeOrigin: true,
                     secure: true,
                     rewrite: (path) => path.replace(/^\/api\/cngei/, ''),
-                    headers: {
-                        'X-Api-Token': cngeiToken
-                    }
+                    headers: cngeiToken ? { 'X-Api-Token': cngeiToken } : {}
                 }
             }
         },

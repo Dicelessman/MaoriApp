@@ -493,7 +493,7 @@ UI.applyReadOnlyMode = function () {
   if (backLink) backLink.style.display = 'none';
 
   // Nascondi pulsante gestione pattuglie e aggiunta specialità
-  const managePattuglieBtn = this.qs('#managePattuglieBtn');
+  const managePattuglieBtn = this.qs('#managePattugliaBtn');
   if (managePattuglieBtn) managePattuglieBtn.style.display = 'none';
   const addSpecialitaBtn = this.qs('#addSpecialitaBtn');
   if (addSpecialitaBtn) addSpecialitaBtn.style.display = 'none';

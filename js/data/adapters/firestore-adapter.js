@@ -63,10 +63,13 @@ export class FirestoreAdapter {
             }
             scouts = Array.from(byId.values());
         }
-        let [staff, activities, presences] = await Promise.all([
+        let [staff, activities, presences, scadenze, scorte, ricette] = await Promise.all([
             safeDocs('staff', this.cols.staff),
             safeDocs('activities', this.cols.activities),
-            safeDocs('presences', this.cols.presences)
+            safeDocs('presences', this.cols.presences),
+            safeDocs('scadenze', collection(this.db, 'scadenze')),
+            safeDocs('scorte', collection(this.db, 'scorte')),
+            safeDocs('ricette', this.cols.ricette)
         ]);
 
         // Fallback diretto per il proprio documento staff/{uid} (sempre autorizzato dalle rules)
@@ -105,7 +108,10 @@ export class FirestoreAdapter {
             staff,
             activities,
             presences,
-            accessRequests
+            accessRequests,
+            scadenze,
+            scorte,
+            ricette
         };
     }
     /**
@@ -207,8 +213,10 @@ export class FirestoreAdapter {
         await deleteDoc(doc(this.db, 'activities', id));
     }
     // Staff
-    async addStaff({ nome, cognome, email }, currentUser) {
-        const ref = await addDoc(this.cols.staff, { nome, cognome, email });
+    async addStaff({ nome, cognome, email, ruolo }, currentUser) {
+        const allowedRoles = ['CR', 'VCR', 'SiSR', 'RiS'];
+        const safeRuolo = allowedRoles.includes(ruolo) ? ruolo : 'SiSR';
+        const ref = await addDoc(this.cols.staff, { nome, cognome, email, ruolo: safeRuolo });
         return ref.id;
     }
     async updateStaff({ id, nome, cognome, email, ruolo }, currentUser) {
@@ -231,17 +239,15 @@ export class FirestoreAdapter {
     // Presences
     async updatePresence({ field, value, scoutId, activityId }, currentUser) {
         const presenceRef = doc(this.db, 'presences', `${scoutId}_${activityId}`);
-        const presenceSnap = await getDoc(presenceRef);
-        if (presenceSnap.exists()) {
-            await setDoc(presenceRef, { [field]: value }, { merge: true });
+        const payload = {
+            esploratoreId: scoutId,
+            attivitaId: activityId,
+            [field]: value
+        };
+        if (field === 'pagato' && !value) {
+            payload.tipoPagamento = null;
         }
-        else {
-            await setDoc(presenceRef, {
-                esploratoreId: scoutId,
-                attivitaId: activityId,
-                [field]: value
-            });
-        }
+        await setDoc(presenceRef, payload, { merge: true });
     }
     async deletePresence(presenceKey, currentUser) {
         await deleteDoc(doc(this.db, 'presences', presenceKey));
@@ -317,24 +323,14 @@ export class FirestoreAdapter {
         try {
             const snap = await getDocs(collection(this.db, 'liste_scorte'));
             if (snap.empty) {
-                const defaults = ['Campo Estivo', 'Uniformi', 'Distintivi', 'Generale'];
-                if (this.auth?.currentUser) {
-                    try {
-                        for (const nome of defaults) {
-                            await this.addListaScorta(nome, this.auth.currentUser);
-                        }
-                    } catch (seedErr) {
-                        console.warn('Auto-seed liste_scorte skipped or failed:', seedErr?.message || seedErr);
-                    }
-                }
-                return defaults;
+                return ['Generale'];
             }
             const names = snap.docs.map(d => d.data().nome).filter(Boolean);
             if (!names.includes('Generale')) names.push('Generale');
             return names;
         } catch (error) {
             console.error('Error fetching liste_scorte from Firestore:', error);
-            return ['Campo Estivo', 'Uniformi', 'Distintivi', 'Generale'];
+            return ['Generale'];
         }
     }
 
@@ -408,54 +404,7 @@ export class FirestoreAdapter {
         try {
             const snap = await getDocs(collection(this.db, 'scorte'));
             if (snap.empty) {
-                // Inserisci subito 3 elementi di test se vuoto
-                const testItems = [
-                    {
-                        nome: 'Picchetti tenda a V (20 cm)',
-                        categoria: 'Campeggio',
-                        lista: 'Campo Estivo',
-                        quantita: 24,
-                        quantitaMinima: 50,
-                        unitaMisura: 'pz',
-                        prezzoUnitario: 1.20,
-                        dataControllo: new Date().toISOString().split('T')[0],
-                        note: 'Per pattuglie, cassa verde'
-                    },
-                    {
-                        nome: 'Cordino canapa 6mm (matassa 50m)',
-                        categoria: 'Pionieristica',
-                        lista: 'Campo Estivo',
-                        quantita: 4,
-                        quantitaMinima: 10,
-                        unitaMisura: 'rotoli',
-                        prezzoUnitario: 8.50,
-                        dataControllo: new Date().toISOString().split('T')[0],
-                        note: 'Costruzioni campo e legature'
-                    },
-                    {
-                        nome: 'Disinfettante spray 250ml',
-                        categoria: 'Pronto Soccorso',
-                        lista: 'Generale',
-                        quantita: 5,
-                        quantitaMinima: 5,
-                        unitaMisura: 'pz',
-                        prezzoUnitario: 4.80,
-                        dataControllo: new Date().toISOString().split('T')[0],
-                        note: 'Cassetta medica reparto'
-                    }
-                ];
-                if (this.auth?.currentUser) {
-                    try {
-                        for (const item of testItems) {
-                            await this.addScorta(item, this.auth.currentUser);
-                        }
-                        const newSnap = await getDocs(collection(this.db, 'scorte'));
-                        return newSnap.docs.map(d => ({ id: d.id, lista: d.data().lista || 'Generale', ...d.data() }));
-                    } catch (seedErr) {
-                        console.warn('Auto-seed scorte skipped or failed:', seedErr?.message || seedErr);
-                    }
-                }
-                return testItems.map((item, idx) => ({ id: `sc_test_${idx + 1}`, ...item }));
+                return [];
             }
             return snap.docs.map((d) => ({
                 id: d.id,
@@ -539,32 +488,7 @@ export class FirestoreAdapter {
         try {
             const snap = await getDocs(collection(this.db, 'gara_categories'));
             if (snap.empty) {
-                const defaultCats = [
-                    { nome: 'Puntualità & Presenze', descrizione: 'Presenza puntuale in uniforme alle riunioni e uscite', icona: '⏰', puntiDefault: 10, annoScout: 'all', attiva: true },
-                    { nome: 'Uniforme & Tenuta', descrizione: 'Uniforme completa e fazzolettone in ordine', icona: '👔', puntiDefault: 5, annoScout: 'all', attiva: true },
-                    { nome: 'Angolo & Cassa di Ptg.', descrizione: 'Cura e pulizia angolo di pattuglia e cassa materiali', icona: '⛺', puntiDefault: 15, annoScout: 'all', attiva: true },
-                    { nome: 'Animazione & Fuoco', descrizione: 'Bans, canti, sketch e partecipazione al fuoco serale', icona: '🔥', puntiDefault: 15, annoScout: 'all', attiva: true },
-                    { nome: 'Cucina & Cambusa', descrizione: 'Menù, pulizia, puntualità dei pasti e gestione scorte', icona: '🍳', puntiDefault: 20, annoScout: 'all', attiva: true },
-                    { nome: 'Giochi & Grandi Giochi', descrizione: 'Vittoria o piazzamento nelle sfide e tornei di reparto', icona: '🎯', puntiDefault: 20, annoScout: 'all', attiva: true },
-                    { nome: 'Impresa di Pattuglia', descrizione: 'Ideazione, progettazione e realizzazione dell\'impresa', icona: '🛠️', puntiDefault: 50, annoScout: 'all', attiva: true },
-                    { nome: 'Spirito di Pattuglia & Stile', descrizione: 'Stile scout, lealtà, allegria e spirito di servizio', icona: '⚜️', puntiDefault: 10, annoScout: 'all', attiva: true }
-                ];
-                if (this.auth?.currentUser) {
-                    try {
-                        for (const cat of defaultCats) {
-                            await this.addGaraCategory(cat, this.auth.currentUser);
-                        }
-                        const newSnap = await getDocs(collection(this.db, 'gara_categories'));
-                        const list = newSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        if (!annoScout || annoScout === 'all') return list;
-                        return list.filter(c => !c.annoScout || c.annoScout === 'all' || c.annoScout === annoScout);
-                    } catch (seedErr) {
-                        console.warn('Auto-seed gara_categories skipped or failed:', seedErr?.message || seedErr);
-                    }
-                }
-                const fallbackList = defaultCats.map((cat, idx) => ({ id: `cat_${idx + 1}`, ...cat }));
-                if (!annoScout || annoScout === 'all') return fallbackList;
-                return fallbackList.filter(c => !c.annoScout || c.annoScout === 'all' || c.annoScout === annoScout);
+                return [];
             }
             const list = snap.docs.map(d => ({
                 id: d.id,

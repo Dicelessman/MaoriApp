@@ -33,7 +33,14 @@ describe('API /api/ai-chat', () => {
       if (url.includes('identitytoolkit.googleapis.com')) {
         return {
           ok: true,
-          json: async () => ({ users: [{ localId: 'u1', email: 'cr@maori.it' }] }),
+          json: async () => ({
+            users: [{
+              localId: 'u1',
+              email: 'cr@maori.it',
+              emailVerified: true,
+              customAttributes: JSON.stringify({ role: 'staff' })
+            }]
+          }),
         };
       }
       return {

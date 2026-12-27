@@ -424,7 +424,7 @@ UI.renderGaraRankingList = function (leaderboard, categories) {
                             <span class="text-2xl font-black text-gray-900 dark:text-white">${sq.totalePunti}</span>
                             <span class="text-xs text-gray-500 font-semibold block -mt-1">Punti</span>
                         </div>
-                        <button type="button" onclick="UI.quickAddPointsToPatrol('${ptgName}')" class="btn-secondary text-xs px-2.5 py-1.5 font-semibold text-green-700 dark:text-green-400 hover:bg-green-50">
+                        <button type="button" onclick="UI.quickAddPointsToPatrol('${escapeHtml(ptgName)}')" class="btn-secondary text-xs px-2.5 py-1.5 font-semibold text-green-700 dark:text-green-400 hover:bg-green-50">
                             + Punti
                         </button>
                     </div>
@@ -1002,10 +1002,17 @@ UI.exportGaraCsv = function () {
 };
 
 // ============================================================
-// Auto-start al caricamento del DOM
+// Collegamento a UI.renderCurrentPage (rinvia fetch Firestore a post-auth / Demo)
 // ============================================================
+UI.renderCurrentPage = function () {
+    if (!this.currentUser) return;
+    this.initGaraPage();
+};
+
 if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => {
-        UI.initGaraPage();
+        if (UI && UI.currentUser) {
+            UI.initGaraPage();
+        }
     });
 }

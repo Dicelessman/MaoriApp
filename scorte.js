@@ -910,10 +910,10 @@ UI.renderScorte = function () {
         <!-- Azioni -->
         <td class="p-2.5 text-center whitespace-nowrap">
           <div class="inline-flex items-center gap-1">
-            <button type="button" class="btn-edit-item p-1 text-blue-600 hover:text-blue-800 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-gray-700 rounded transition-colors" data-id="${escapeHtml(item.id)}" title="Modifica completa e foto articolo">
+            <button type="button" class="btn-edit-item p-1 text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200 hover:bg-blue-50 dark:hover:bg-gray-700 rounded transition-colors" data-id="${escapeHtml(item.id)}" title="Modifica completa e foto articolo" aria-label="Modifica articolo">
               ✏️
             </button>
-            <button type="button" class="btn-delete-item p-1 text-red-600 hover:text-red-800 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-gray-700 rounded transition-colors" data-id="${escapeHtml(item.id)}" title="Elimina articolo">
+            <button type="button" class="btn-delete-item p-1 text-red-700 hover:text-red-900 dark:text-red-300 dark:hover:text-red-200 hover:bg-red-50 dark:hover:bg-gray-700 rounded transition-colors" data-id="${escapeHtml(item.id)}" title="Elimina articolo" aria-label="Elimina articolo">
               🗑️
             </button>
           </div>

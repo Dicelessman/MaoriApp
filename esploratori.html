@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Esploratori - Scout Maori</title>
   <meta name="description" content="Gestione esploratori Reparto Scout Maori" />
   <meta name="theme-color" content="#15803d" />
@@ -18,8 +18,25 @@
   <link rel="manifest" href="manifest.json" />
 
   <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
   <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
 </head>
 
@@ -60,7 +77,7 @@
           <div class="bg-gray-50 p-4 rounded-lg shadow-inner flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Filtro Documenti:</span>
-              <button id="filterAllScouts" type="button" class="scout-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-green-600 text-white shadow-sm transition">
+              <button id="filterAllScouts" type="button" class="scout-filter-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-green-700 text-white shadow-sm transition">
                 Tutti (<span id="countAllScouts">0</span>)
               </button>
               <button id="filterNonInRegola" type="button" class="scout-filter-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-gray-600 hover:bg-gray-200 transition">

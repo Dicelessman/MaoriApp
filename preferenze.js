@@ -1,5 +1,6 @@
 // preferenze.js - Logica per gestione preferenze utente
 import { cngeiService } from './js/services/cngei-service.js';
+import { updatePassword } from './js/core/firebase.js';
 
 // Sovrascrive la funzione per il rendering della pagina corrente
 UI.renderCurrentPage = function () {
@@ -34,38 +35,48 @@ UI.renderPreferencesPage = function () {
 
     updatePreview();
 
-    // Event listeners per aggiornamento anteprima in tempo reale
-    unitType.addEventListener('change', updatePreview);
-    unitName.addEventListener('input', updatePreview);
-
-    // Salva quando l'utente modifica
-    unitType.addEventListener('change', () => {
-      localStorage.setItem('unitType', unitType.value);
-      this.updateUnitName();
-      this.showToast('Tipo unità aggiornato', { type: 'success', duration: 1500 });
-    });
-
-    unitName.addEventListener('blur', () => {
-      const name = unitName.value.trim();
-      if (name) {
-        localStorage.setItem('unitName', name);
+    // Event listeners per aggiornamento anteprima in tempo reale (con guard _bound)
+    if (!unitType._bound) {
+      unitType._bound = true;
+      unitType.addEventListener('change', () => {
+        updatePreview();
+        localStorage.setItem('unitType', unitType.value);
         this.updateUnitName();
-        this.showToast('Nome unità aggiornato', { type: 'success', duration: 1500 });
-      }
-    });
+        this.showToast('Tipo unità aggiornato', { type: 'success', duration: 1500 });
+      });
+    }
+    if (!unitName._bound) {
+      unitName._bound = true;
+      unitName.addEventListener('input', updatePreview);
+      unitName.addEventListener('blur', () => {
+        const name = unitName.value.trim();
+        if (name) {
+          localStorage.setItem('unitName', name);
+          this.updateUnitName();
+          this.showToast('Nome unità aggiornato', { type: 'success', duration: 1500 });
+        }
+      });
+    }
   }
 
   // Tema
   const themeSelect = document.getElementById('themeSelect');
   if (themeSelect) {
     themeSelect.value = prefs.theme || 'auto';
-    themeSelect.addEventListener('change', (e) => {
-      const newTheme = e.target.value;
-      this.applyTheme(newTheme);
-      const updatedPrefs = { ...prefs, theme: newTheme };
-      this.saveUserPreferences(updatedPrefs);
-      this.showToast('Tema aggiornato', { type: 'success' });
-    });
+    if (!themeSelect._bound) {
+      themeSelect._bound = true;
+      themeSelect.addEventListener('change', (e) => {
+        const newTheme = e.target.value;
+        this.applyTheme(newTheme);
+        if (typeof this.saveTheme === 'function') {
+          this.saveTheme(newTheme);
+        }
+        const currentPrefs = this.loadUserPreferences();
+        const updatedPrefs = { ...currentPrefs, theme: newTheme };
+        this.saveUserPreferences(updatedPrefs);
+        this.showToast('Tema aggiornato', { type: 'success' });
+      });
+    }
   }
 
   // Notifiche
@@ -469,26 +480,27 @@ UI.renderPreferencesPage = function () {
   this.setupDataIntegrityUI();
 
   // Setup reset shortcuts
-  if (resetShortcutsBtn) {
-    resetShortcutsBtn.addEventListener('click', async () => {
-      const confirmed = await this.showConfirmModal(
-        'Ripristina Scorciatoie',
-        'Sei sicuro di voler ripristinare tutte le scorciatoie ai valori predefiniti?',
-        { confirmText: 'Ripristina', cancelText: 'Annulla' }
-      );
-
-      if (confirmed) {
-        const currentPrefs = this.loadUserPreferences();
-        currentPrefs.shortcuts = {};
-        shortcutsConfig.forEach(sc => {
-          if (!currentPrefs.shortcuts) currentPrefs.shortcuts = {};
-          currentPrefs.shortcuts[sc.id] = { ...sc.default };
-        });
-        await this.saveUserPreferences(currentPrefs);
-        renderShortcutsConfig();
-        this.setupKeyboardShortcuts();
-        this.showToast('Scorciatoie ripristinate', { type: 'success' });
-      }
+  if (resetShortcutsBtn && !resetShortcutsBtn._bound) {
+    resetShortcutsBtn._bound = true;
+    resetShortcutsBtn.addEventListener('click', () => {
+      this.showConfirmModal({
+        title: 'Ripristina Scorciatoie',
+        message: 'Sei sicuro di voler ripristinare tutte le scorciatoie ai valori predefiniti?',
+        confirmText: 'Ripristina',
+        cancelText: 'Annulla',
+        onConfirm: async () => {
+          const currentPrefs = this.loadUserPreferences();
+          currentPrefs.shortcuts = {};
+          shortcutsConfig.forEach(sc => {
+            if (!currentPrefs.shortcuts) currentPrefs.shortcuts = {};
+            currentPrefs.shortcuts[sc.id] = { ...sc.default };
+          });
+          await this.saveUserPreferences(currentPrefs);
+          renderShortcutsConfig();
+          this.setupKeyboardShortcuts();
+          this.showToast('Scorciatoie ripristinate', { type: 'success' });
+        }
+      });
     });
   }
 
@@ -497,14 +509,14 @@ UI.renderPreferencesPage = function () {
 
   // Sincronizza preferenze
   const syncPreferencesBtn = document.getElementById('syncPreferencesBtn');
-  if (syncPreferencesBtn) {
+  if (syncPreferencesBtn && !syncPreferencesBtn._bound) {
+    syncPreferencesBtn._bound = true;
     syncPreferencesBtn.addEventListener('click', async () => {
       syncPreferencesBtn.disabled = true;
       syncPreferencesBtn.textContent = '⏳ Sincronizzazione...';
 
       try {
         await this.syncUserPreferences();
-        const updatedPrefs = this.loadUserPreferences();
         this.renderPreferencesPage(); // Ricarica
         this.showToast('Preferenze sincronizzate', { type: 'success' });
       } catch (error) {
@@ -519,7 +531,8 @@ UI.renderPreferencesPage = function () {
 
   // Salva preferenze
   const savePreferencesBtn = document.getElementById('savePreferencesBtn');
-  if (savePreferencesBtn) {
+  if (savePreferencesBtn && !savePreferencesBtn._bound) {
+    savePreferencesBtn._bound = true;
     savePreferencesBtn.addEventListener('click', async () => {
       const currentPrefs = this.loadUserPreferences();
       await this.saveUserPreferences(currentPrefs);
@@ -529,42 +542,46 @@ UI.renderPreferencesPage = function () {
 
   // Ripristina default
   const resetPreferencesBtn = document.getElementById('resetPreferencesBtn');
-  if (resetPreferencesBtn) {
-    resetPreferencesBtn.addEventListener('click', async () => {
-      const confirmed = await this.showConfirmModal(
-        'Ripristina Preferenze',
-        'Sei sicuro di voler ripristinare tutte le preferenze ai valori predefiniti? Questa azione non può essere annullata.',
-        { confirmText: 'Ripristina', cancelText: 'Annulla' }
-      );
+  if (resetPreferencesBtn && !resetPreferencesBtn._bound) {
+    resetPreferencesBtn._bound = true;
+    resetPreferencesBtn.addEventListener('click', () => {
+      this.showConfirmModal({
+        title: 'Ripristina Preferenze',
+        message: 'Sei sicuro di voler ripristinare tutte le preferenze ai valori predefiniti? Questa azione non può essere annullata.',
+        confirmText: 'Ripristina',
+        cancelText: 'Annulla',
+        onConfirm: async () => {
+          const defaultPrefs = {
+            theme: 'auto',
+            activityOrder: null,
+            defaultView: null,
+            savedFilters: {},
+            notifications: {
+              activityReminders: true,
+              paymentReminders: true,
+              importantChanges: true,
+              birthdayReminders: true,
+              deadlineReminders: true,
+              enabled: false
+            },
+            shortcuts: {
+              save: { key: 's', ctrl: true, meta: true, enabled: true },
+              search: { key: '/', ctrl: false, meta: false, enabled: true },
+              escape: { key: 'Escape', ctrl: false, meta: false, enabled: true },
+              help: { key: '?', ctrl: false, meta: false, enabled: true }
+            },
+            shortcutsEnabled: true
+          };
 
-      if (confirmed) {
-        const defaultPrefs = {
-          theme: 'auto',
-          activityOrder: null,
-          defaultView: null,
-          savedFilters: {},
-          notifications: {
-            activityReminders: true,
-            paymentReminders: true,
-            importantChanges: true,
-            birthdayReminders: true,
-            deadlineReminders: true,
-            enabled: false
-          },
-          shortcuts: {
-            save: { key: 's', ctrl: true, meta: true, enabled: true },
-            search: { key: '/', ctrl: false, meta: false, enabled: true },
-            escape: { key: 'Escape', ctrl: false, meta: false, enabled: true },
-            help: { key: '?', ctrl: false, meta: false, enabled: true }
-          },
-          shortcutsEnabled: true
-        };
-
-        await this.saveUserPreferences(defaultPrefs);
-        this.applyTheme('auto');
-        this.renderPreferencesPage(); // Ricarica
-        this.showToast('Preferenze ripristinate', { type: 'success' });
-      }
+          await this.saveUserPreferences(defaultPrefs);
+          if (typeof this.saveTheme === 'function') {
+            this.saveTheme('auto');
+          }
+          this.applyTheme('auto');
+          this.renderPreferencesPage(); // Ricarica
+          this.showToast('Preferenze ripristinate', { type: 'success' });
+        }
+      });
     });
   }
 
@@ -840,10 +857,105 @@ UI.setupKeyboardShortcuts = function () {
 
 
 // Setup Export/Import handlers
+UI._csvCell = function (val) {
+  const s = String(val ?? '');
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+UI._triggerFileDownload = function (content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+UI.downloadPresencesCSV = function () {
+  try {
+    const scoutsById = new Map((this.state?.scouts || []).map(s => [s.id, s]));
+    const actsById = new Map((this.state?.activities || []).map(a => [a.id, a]));
+    const presences = this.state?.presences || [];
+    const lines = [['Esploratore', 'Pattuglia', 'Attività', 'Data', 'Stato', 'Pagato', 'Metodo'].map(v => this._csvCell(v)).join(';')];
+    presences.forEach(p => {
+      const s = scoutsById.get(p.esploratoreId);
+      const a = actsById.get(p.attivitaId);
+      const scoutName = s ? `${s.nome || ''} ${s.cognome || ''}`.trim() : p.esploratoreId;
+      const d = a?.data ? this.toJsDate(a.data) : null;
+      const dateStr = (d && !isNaN(d.getTime())) ? d.toLocaleDateString('it-IT') : '';
+      lines.push([
+        scoutName,
+        s?.pv_pattuglia || '',
+        a?.descrizione || a?.tipo || p.attivitaId,
+        dateStr,
+        p.stato || 'NR',
+        p.pagato ? 'Sì' : 'No',
+        p.tipoPagamento || ''
+      ].map(v => this._csvCell(v)).join(';'));
+    });
+    const stamp = new Date().toISOString().split('T')[0];
+    this._triggerFileDownload('\uFEFF' + lines.join('\n'), `maori-presenze-${stamp}.csv`, 'text/csv;charset=utf-8;');
+    this.showToast('CSV Presenze esportato', { type: 'success' });
+  } catch (e) {
+    console.error('Errore export presenze CSV:', e);
+    this.showToast('Errore esportazione presenze CSV', { type: 'error' });
+  }
+};
+
+UI.downloadActivitiesCSV = function () {
+  try {
+    const activities = this.state?.activities || [];
+    const lines = [['Tipo', 'Descrizione', 'Data Inizio', 'Data Fine', 'Costo (€)'].map(v => this._csvCell(v)).join(';')];
+    activities.forEach(a => {
+      const dStart = a.data ? this.toJsDate(a.data) : null;
+      const dEnd = a.dataFine ? this.toJsDate(a.dataFine) : null;
+      lines.push([
+        a.tipo || '',
+        a.descrizione || '',
+        (dStart && !isNaN(dStart.getTime())) ? dStart.toLocaleDateString('it-IT') : '',
+        (dEnd && !isNaN(dEnd.getTime())) ? dEnd.toLocaleDateString('it-IT') : '',
+        Number(a.costo || 0).toFixed(2)
+      ].map(v => this._csvCell(v)).join(';'));
+    });
+    const stamp = new Date().toISOString().split('T')[0];
+    this._triggerFileDownload('\uFEFF' + lines.join('\n'), `maori-attivita-${stamp}.csv`, 'text/csv;charset=utf-8;');
+    this.showToast('CSV Attività esportato', { type: 'success' });
+  } catch (e) {
+    console.error('Errore export attività CSV:', e);
+    this.showToast('Errore esportazione attività CSV', { type: 'error' });
+  }
+};
+
+UI.downloadExcelExport = function () {
+  try {
+    if (window.XLSX && typeof window.XLSX.utils?.book_new === 'function') {
+      const wb = window.XLSX.utils.book_new();
+      const scoutsRows = (this.state?.scouts || []).map(s => ({ Nome: s.nome || '', Cognome: s.cognome || '', Pattuglia: s.pv_pattuglia || '', Email: s.anag_email || '' }));
+      const actRows = (this.state?.activities || []).map(a => ({ Tipo: a.tipo || '', Descrizione: a.descrizione || '', Costo: Number(a.costo || 0) }));
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(scoutsRows), 'Esploratori');
+      window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(actRows), 'Attivita');
+      const stamp = new Date().toISOString().split('T')[0];
+      window.XLSX.writeFile(wb, `maori-export-${stamp}.xlsx`);
+      this.showToast('Export Excel completato', { type: 'success' });
+    } else {
+      this.downloadPresencesCSV();
+      this.showToast('Libreria Excel non disponibile: esportato CSV compatibile Excel', { type: 'info' });
+    }
+  } catch (e) {
+    console.error('Errore export Excel:', e);
+    this.showToast('Errore esportazione Excel', { type: 'error' });
+  }
+};
+
 UI.setupExportImport = function () {
   // Export JSON
   const exportJSONBtn = document.getElementById('exportJSONBtn');
-  if (exportJSONBtn) {
+  if (exportJSONBtn && !exportJSONBtn._bound) {
+    exportJSONBtn._bound = true;
     exportJSONBtn.addEventListener('click', () => {
       this.downloadJSONExport();
     });
@@ -851,7 +963,8 @@ UI.setupExportImport = function () {
 
   // Export Presences CSV
   const exportPresencesCSVBtn = document.getElementById('exportPresencesCSVBtn');
-  if (exportPresencesCSVBtn) {
+  if (exportPresencesCSVBtn && !exportPresencesCSVBtn._bound) {
+    exportPresencesCSVBtn._bound = true;
     exportPresencesCSVBtn.addEventListener('click', () => {
       this.downloadPresencesCSV();
     });
@@ -859,7 +972,8 @@ UI.setupExportImport = function () {
 
   // Export Activities CSV
   const exportActivitiesCSVBtn = document.getElementById('exportActivitiesCSVBtn');
-  if (exportActivitiesCSVBtn) {
+  if (exportActivitiesCSVBtn && !exportActivitiesCSVBtn._bound) {
+    exportActivitiesCSVBtn._bound = true;
     exportActivitiesCSVBtn.addEventListener('click', () => {
       this.downloadActivitiesCSV();
     });
@@ -867,7 +981,8 @@ UI.setupExportImport = function () {
 
   // Export Excel
   const exportExcelBtn = document.getElementById('exportExcelBtn');
-  if (exportExcelBtn) {
+  if (exportExcelBtn && !exportExcelBtn._bound) {
+    exportExcelBtn._bound = true;
     exportExcelBtn.addEventListener('click', () => {
       this.downloadExcelExport();
     });
@@ -877,7 +992,8 @@ UI.setupExportImport = function () {
 
   // Import Anagrafica CSV Especiale
   const importAnagraficaCsvInput = document.getElementById('importAnagraficaCsvInput');
-  if (importAnagraficaCsvInput) {
+  if (importAnagraficaCsvInput && !importAnagraficaCsvInput._bound) {
+    importAnagraficaCsvInput._bound = true;
     importAnagraficaCsvInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1082,11 +1198,15 @@ UI.loadUserProfile = async function () {
 
   if (!nomeInput || !emailInput) return;
 
-  // Aspetta che currentUser sia popolato
+  // Aspetta che currentUser sia popolato (massimo 3 tentativi per evitare polling infinito da logout)
   if (!this.currentUser) {
-    setTimeout(() => this.loadUserProfile(), 500);
+    this._profileRetries = (this._profileRetries || 0) + 1;
+    if (this._profileRetries <= 3) {
+      setTimeout(() => this.loadUserProfile(), 500);
+    }
     return;
   }
+  this._profileRetries = 0;
 
   // Cerca lo staff corrispondente
   try {
@@ -1206,7 +1326,6 @@ UI.loadUserProfile = async function () {
 
         this.setButtonLoading(submitBtn, true);
         try {
-          const { updatePassword } = await import('./core/firebase.js');
           await updatePassword(this.currentUser, p1);
           this.showToast('Password aggiornata con successo!');
           formDiv.classList.add('hidden');
@@ -1300,11 +1419,13 @@ UI.setupDataIntegrityUI = function () {
           items.push(`<li>• <strong>${report.summary.totalOrphanPresences}</strong> Presenze orfane (senza esploratore o attività corrispondente).</li>`);
         }
         if (report.summary.duplicateScouts.length > 0) {
-          const names = report.summary.duplicateScouts.map(d => d.scouts.map(s => `${s.nome} ${s.cognome}`).join(', ')).join('; ');
+          const esc = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+          const names = report.summary.duplicateScouts.map(d => d.scouts.map(s => esc(`${s.nome || ''} ${s.cognome || ''}`.trim())).join(', ')).join('; ');
           items.push(`<li>• <strong>${report.summary.duplicateScouts.length}</strong> Gruppi di esploratori omonimi (${names}).</li>`);
         }
         if (report.summary.duplicateStaffEmails.length > 0) {
-          const emails = report.summary.duplicateStaffEmails.map(d => d.email).join(', ');
+          const esc = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+          const emails = report.summary.duplicateStaffEmails.map(d => esc(d.email)).join(', ');
           items.push(`<li>• <strong>${report.summary.duplicateStaffEmails.length}</strong> Staff con email duplicate (${emails}).</li>`);
         }
         if (report.summary.invalidDateActivities.length > 0) {
@@ -1386,7 +1507,21 @@ UI.initCngeiPreferences = async function () {
 
   if (!badge) return;
 
+  const isDemoMode = !this.currentUser || this.currentUser.uid === 'demo_user' || this.currentUser.email === 'demo@scoutmaori.it';
+
   const updateDisplay = async (forceRefresh = false) => {
+    if (!forceRefresh && isDemoMode) {
+      badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-300';
+      badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Disabilitato in Demo';
+      if (userEl) userEl.textContent = 'Modalità Demo locale';
+      if (incaricoEl) incaricoEl.textContent = '-';
+      if (sezGrupEl) sezGrupEl.textContent = '-';
+      if (unitaEl) unitaEl.textContent = '-';
+      return;
+    }
+    if (this._cngeiChecking && !forceRefresh) return;
+    this._cngeiChecking = true;
+
     badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300';
     badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Verifica in corso...';
 
@@ -1404,7 +1539,7 @@ UI.initCngeiPreferences = async function () {
         badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300';
         badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connesso';
 
-        if (userEl) userEl.textContent = status.user?.alias || 'Davide Rossi';
+        if (userEl) userEl.textContent = status.user?.alias || 'Account CNGEI';
         if (incaricoEl) incaricoEl.textContent = status.user?.wbcr ? 'Capo Reparto (Wood Badge)' : 'Staff Reparto';
         if (sezGrupEl) sezGrupEl.textContent = `${status.sezione || 'Torino'} · ${status.gruppo || 'Gruppo 4'}`;
         if (unitaEl) unitaEl.textContent = status.unita || 'Reparto 4';
@@ -1432,6 +1567,7 @@ UI.initCngeiPreferences = async function () {
         this.showToast('Errore di connessione: ' + err.message, { type: 'error' });
       }
     } finally {
+      this._cngeiChecking = false;
       if (checkBtn) {
         checkBtn.disabled = false;
         checkBtn.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -1444,7 +1580,10 @@ UI.initCngeiPreferences = async function () {
     checkBtn.addEventListener('click', () => updateDisplay(true));
   }
 
-  // Verifica iniziale
-  updateDisplay(false);
+  // Verifica iniziale deduplicata (una sola volta per sessione pagina, saltata in Demo)
+  if (!this._cngeiInitDone) {
+    this._cngeiInitDone = true;
+    updateDisplay(false);
+  }
 };
 

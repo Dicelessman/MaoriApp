@@ -20,6 +20,7 @@ UI.renderDocumentiMatrix = function() {
   };
   
   // Ordina esploratori per nome
+  const esc = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
   scouts.sort((a, b) => {
     const nomeA = `${a.nome || ''} ${a.cognome || ''}`.trim();
     const nomeB = `${b.nome || ''} ${b.cognome || ''}`.trim();
@@ -63,7 +64,7 @@ UI.renderDocumentiMatrix = function() {
     html += `
       <tr class="${bgClass}">
         <td class="border border-gray-300 p-2 font-medium sticky left-0 ${bgClass} z-10">
-          <a href="scout2.html?id=${scout.id}" class="text-blue-600 hover:text-blue-800 hover:underline">${nomeCompleto || 'Senza nome'}</a>
+          <a href="scout2.html?id=${encodeURIComponent(scout.id)}" class="text-blue-600 hover:text-blue-800 hover:underline">${esc(nomeCompleto || 'Senza nome')}</a>
         </td>
     `;
     
@@ -76,17 +77,17 @@ UI.renderDocumentiMatrix = function() {
             <div class="flex items-center justify-center gap-1.5">
               <button
                 type="button"
-                onclick="UI.sendMedicalWhatsAppReminder('${scout.id}')"
-                class="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white font-medium rounded shadow-sm inline-flex items-center gap-1 transition"
+                onclick="UI.sendMedicalWhatsAppReminder('${esc(scout.id)}')"
+                class="px-2 py-1 text-xs bg-green-700 hover:bg-green-800 text-white font-medium rounded shadow-sm inline-flex items-center gap-1 transition"
                 title="Invia promemoria WhatsApp al genitore"
               >
                 <span>💬</span> <span>WhatsApp</span>
               </button>
               <button
                 type="button"
-                onclick="UI.printMedicalSingle('${scout.id}')"
+                onclick="UI.printMedicalSingle('${esc(scout.id)}')"
                 class="px-2 py-1 text-xs bg-rose-600 hover:bg-rose-700 text-white font-medium rounded shadow-sm inline-flex items-center gap-1 transition"
-                title="Stampa Scheda Sanitaria Campo per ${nomeCompleto}"
+                title="Stampa Scheda Sanitaria Campo per ${esc(nomeCompleto)}"
               >
                 <span>🏥</span> <span>Scheda</span>
               </button>
@@ -108,9 +109,9 @@ UI.renderDocumentiMatrix = function() {
                 type="date" 
                 class="text-xs border border-gray-300 rounded px-1.5 py-0.5 w-full text-center"
                 value="${dateStr}"
-                data-scout-id="${scout.id}"
-                data-field="${col.key}"
-                onchange="UI.updateDocumentoDate({scoutId:'${scout.id}', field:'${col.key}', value:this.value})"
+                data-scout-id="${esc(scout.id)}"
+                data-field="${esc(col.key)}"
+                onchange="UI.updateDocumentoDate({scoutId:'${esc(scout.id)}', field:'${esc(col.key)}', value:this.value})"
               />
               <div class="mt-1">${badgeHtml}</div>
             </td>
@@ -133,9 +134,9 @@ UI.renderDocumentiMatrix = function() {
                 type="checkbox" 
                 class="w-4 h-4" 
                 ${isChecked ? 'checked' : ''}
-                data-scout-id="${scout.id}"
-                data-field="${col.key}"
-                onchange="UI.updateDocumento({scoutId:'${scout.id}', field:'${col.key}', value:this.checked})"
+                data-scout-id="${esc(scout.id)}"
+                data-field="${esc(col.key)}"
+                onchange="UI.updateDocumento({scoutId:'${esc(scout.id)}', field:'${esc(col.key)}', value:this.checked})"
               />
             </td>
           `;
@@ -171,9 +172,9 @@ UI.renderDocumentiMatrix = function() {
                 step="1" 
                 class="w-full text-xs border border-gray-300 rounded px-1 py-0.5 text-center" 
                 value="${yearValue}"
-                data-scout-id="${scout.id}"
-                data-field="${col.key}"
-                onchange="UI.updateDocumentoYear({scoutId:'${scout.id}', field:'${col.key}', value:this.value})"
+                data-scout-id="${esc(scout.id)}"
+                data-field="${esc(col.key)}"
+                onchange="UI.updateDocumentoYear({scoutId:'${esc(scout.id)}', field:'${esc(col.key)}', value:this.value})"
               />
             </td>
           `;
@@ -207,6 +208,34 @@ UI.renderDocumentiMatrix = function() {
         UI.showToast('Funzionalità di stampa in caricamento...', { type: 'info' });
       }
     });
+  }
+};
+
+// Funzione per aggiornare un documento (data, es. Certificato Medico)
+UI.updateDocumentoDate = async function({ scoutId, field, value }) {
+  if (!this.currentUser) {
+    this.showToast('Devi essere loggato per modificare i documenti.', { type: 'error' });
+    return;
+  }
+  if (!this.selectedStaffId) {
+    this.showToast('Seleziona uno Staff per abilitare le modifiche.', { type: 'warning' });
+    return;
+  }
+  try {
+    const scout = (this.state.scouts || []).find(s => s.id === scoutId);
+    if (!scout) {
+      this.showToast('Esploratore non trovato', { type: 'error' });
+      return;
+    }
+    const cleanDate = (value || '').trim() || null;
+    await DATA.updateScout(scoutId, { [field]: cleanDate }, this.currentUser);
+    this.state = await DATA.loadAll();
+    this.rebuildPresenceIndex();
+    this.renderDocumentiMatrix();
+    this.showToast('Data documento aggiornata');
+  } catch (error) {
+    console.error('Errore aggiornamento data documento:', error);
+    this.showToast('Errore durante l\'aggiornamento: ' + error.message, { type: 'error', duration: 4000 });
   }
 };
 

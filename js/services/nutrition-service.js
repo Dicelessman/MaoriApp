@@ -7,6 +7,19 @@
 import { DATA } from '../data/data-facade.js';
 import { parseIngredienteLine, ALLERGENI_COMUNI } from '../utils/menu-utils.js';
 
+async function getAuthHeaders() {
+    try {
+        const winUser = (typeof window !== 'undefined')
+            ? (window.UI?.currentUser || window.DATA?.adapter?.auth?.currentUser || window.MAORI_AUTH?.currentUser || null)
+            : null;
+        if (winUser && typeof winUser.getIdToken === 'function') {
+            const token = await winUser.getIdToken();
+            if (token) return { Authorization: `Bearer ${token}` };
+        }
+    } catch (_) {}
+    return {};
+}
+
 export const NutritionService = {
     /**
      * Cerca alimenti nel database locale/remoto e facoltativamente su Open Food Facts
@@ -34,7 +47,8 @@ export const NutritionService = {
         // Se onlineSearch è attivo o non ci sono match locali
         if (onlineSearch || localMatches.length === 0) {
             try {
-                const response = await fetch(`/api/ricetta-import?foodSearch=${encodeURIComponent(q)}`);
+                const headers = await getAuthHeaders();
+                const response = await fetch(`/api/ricetta-import?foodSearch=${encodeURIComponent(q)}`, { headers });
                 if (response.ok) {
                     const result = await response.json();
                     if (result.success && Array.isArray(result.alimenti)) {
@@ -74,10 +88,16 @@ export const NutritionService = {
         }
 
         const endpoint = `/api/ricetta-import?url=${encodeURIComponent(url.trim())}`;
-        const res = await fetch(endpoint);
+        const headers = await getAuthHeaders();
+        const res = await fetch(endpoint, { headers });
         if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.message || `Impossibile importare la ricetta (HTTP ${res.status})`);
+            const defaultMsg = res.status === 401
+                ? 'Sessione non valida: effettua nuovamente il login.'
+                : (res.status === 403
+                    ? 'Accesso negato: funzione riservata allo staff autorizzato.'
+                    : `Impossibile importare la ricetta (HTTP ${res.status})`);
+            throw new Error(errData.message || defaultMsg);
         }
 
         const data = await res.json();

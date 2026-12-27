@@ -81,7 +81,8 @@ UI.renderActivityPage = async function() {
   });
 
   // Render liste e contatori
-  const mkLi = (t) => `<li>${t}</li>`;
+  const esc = (v) => (this.escapeHtml ? this.escapeHtml(v) : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+  const mkLi = (t) => `<li>${esc(t)}</li>`;
   const presentiList = this.qs('#presentiList');
   const assentiList = this.qs('#assentiList');
   const pagamentiList = this.qs('#pagamentiList');
@@ -109,7 +110,8 @@ UI.renderActivityPage = async function() {
     await this.setupCommentsForTarget('activity', activityId, {
       listSelector: '#activityCommentsList',
       formSelector: '#activityCommentForm',
-      textareaSelector: '#activityCommentText'
+      textareaSelector: '#activityCommentText',
+      charCountSelector: '#activityCommentCharCount'
     });
   } catch (error) {
     console.error('Errore setup commenti attività:', error);
@@ -173,7 +175,7 @@ UI.renderActivityPage = async function() {
         return;
       }
 
-      const origText = syncCngeiBtn.innerHTML;
+      const origHtml = syncCngeiBtn.innerHTML;
       this.setButtonLoading(syncCngeiBtn, true, 'Sincronizzazione...');
 
       try {
@@ -215,18 +217,15 @@ UI.renderActivityPage = async function() {
         console.error('Errore sincronizzazione meeting CNGEI:', err);
         this.showToast('Errore durante l\'invio a CNGEI: ' + (err.message || 'Errore sconosciuto'), { type: 'error', duration: 4500 });
       } finally {
-        this.setButtonLoading(syncCngeiBtn, false, origText);
+        this.setButtonLoading(syncCngeiBtn, false, '');
+        syncCngeiBtn.innerHTML = origHtml;
+        const labelAfter = this.qs('#syncCngeiMeetingBtnText');
+        if (labelAfter) {
+          labelAfter.textContent = activity.idMeetingCngei ? 'Aggiorna Presenze su CNGEI' : 'Invia a Portale CNGEI';
+        }
       }
     });
   }
-  
-  // Setup commenti per la pagina attività
-  this.setupCommentsForTarget('activity', activityId, {
-    listSelector: '#activityCommentsList',
-    formSelector: '#activityCommentForm',
-    textareaSelector: '#activityCommentText',
-    charCountSelector: '#activityCommentCharCount'
-  });
 };
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -7,8 +7,8 @@
   --card-bg: #ffffff;
   --text: #111827;
   --muted: #6b7280;
-  --brand: #16a34a;
-  --brand-strong: #15803d;
+  --brand: #15803d;
+  --brand-strong: #166534;
   --border: #e5e7eb;
   --radius: 10px;
   --space: 0.75rem;
@@ -102,7 +102,7 @@ html {
 
 #scoutHeaderContainer .tab-nav-btn.active,
 #scoutHeaderContainer .section-nav-link.active {
-  background-color: #16a34a !important;
+  background-color: #15803d !important;
   color: #ffffff !important;
   font-weight: 600 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
@@ -318,51 +318,10 @@ html {
 
 
 /* Sfondi colorati per Progressione Verticale - dark mode */
-[data-theme="dark"] .bg-blue-100 {
-  background-color: rgba(30, 64, 175, 0.2) !important;
-  /* blue-800 con opacità */
-}
-
-[data-theme="dark"] .bg-blue-100 *,
-[data-theme="dark"] .bg-blue-100 label,
-[data-theme="dark"] .bg-blue-100 span,
-[data-theme="dark"] .bg-blue-100 h4 {
-  color: var(--text) !important;
-}
-
+/* Hover/card progressione verticale: i pill dark sono gestiti nello strato Stitch in fondo al file */
 [data-theme="dark"] .bg-orange-100 {
-  background-color: rgba(154, 52, 18, 0.2) !important;
-  /* orange-900 con opacità */
-}
-
-[data-theme="dark"] .bg-orange-100 *,
-[data-theme="dark"] .bg-orange-100 label,
-[data-theme="dark"] .bg-orange-100 span,
-[data-theme="dark"] .bg-orange-100 h4 {
-  color: var(--text) !important;
-}
-
-[data-theme="dark"] .bg-red-100 {
-  background-color: rgba(153, 27, 27, 0.2) !important;
-  /* red-900 con opacità */
-}
-
-[data-theme="dark"] .bg-red-100 *,
-[data-theme="dark"] .bg-red-100 label,
-[data-theme="dark"] .bg-red-100 span,
-[data-theme="dark"] .bg-red-100 h4 {
-  color: var(--text) !important;
-}
-
-[data-theme="dark"] .bg-yellow-100 {
-  background-color: rgba(133, 77, 14, 0.2) !important;
-  /* yellow-900 con opacità */
-}
-
-[data-theme="dark"] .bg-yellow-100 *,
-[data-theme="dark"] .bg-yellow-100 label,
-[data-theme="dark"] .bg-yellow-100 span {
-  color: var(--text) !important;
+  background-color: rgba(154, 52, 18, 0.28) !important;
+  color: #fdba74 !important;
 }
 
 /* Hover states per traccia headers in dark mode */
@@ -378,8 +337,8 @@ html {
   background-color: rgba(153, 27, 27, 0.3) !important;
 }
 
-[data-theme="dark"] .border-gray-200,
-[data-theme="dark"] .border-gray-300 {
+[data-theme="dark"] .border-gray-200:not(input):not(textarea):not(select),
+[data-theme="dark"] .border-gray-300:not(input):not(textarea):not(select) {
   border-color: var(--border) !important;
 }
 
@@ -486,8 +445,8 @@ header {
 header h1,
 header p,
 header span:not([class*="text-"]),
-header button:not(.theme-toggle),
-header a {
+header button:not(.theme-toggle):not(#notificationsDropdown button),
+header a:not(#notificationsDropdown a) {
   color: var(--header-text) !important;
 }
 
@@ -600,7 +559,7 @@ header a {
   background-color: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
-  z-index: 1999;
+  z-index: 900;
   cursor: pointer;
   transition: opacity 0.3s ease-in-out;
 }
@@ -613,9 +572,9 @@ header a {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 2000;
+  z-index: 910;
   /* Massima priorità per stare sopra a colonne sticky */
-  width: 16rem;
+  width: 280px;
   max-width: 85vw;
   transform: translateX(-100%) !important;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -666,13 +625,13 @@ header a {
   color: #4ade80;
 }
 
-.nav-item.active {
+.nav-item.active:not(.bottom-nav-item) {
   background-color: #16a34a;
   /* green-600 */
   color: #ffffff !important;
 }
 
-.dark .nav-item.active {
+.dark .nav-item.active:not(.bottom-nav-item) {
   background-color: #15803d;
   color: #ffffff !important;
 }
@@ -739,7 +698,7 @@ header a {
 /* Assicura che la prima colonna sticky resti sopra alle altre */
 .presence-table th.sticky.left-0,
 .presence-table td.sticky.left-0 {
-  z-index: 50;
+  z-index: 30;
   background: var(--card-bg);
 }
 
@@ -1273,12 +1232,12 @@ textarea:focus-visible {
 }
 
 /* Input base - applicato a tutti gli input */
-input,
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 textarea,
-select {
-  background-color: var(--card-bg) !important;
-  color: var(--text) !important;
-  border-color: var(--border) !important;
+select:not(.presence-select):not(.payment-select) {
+  background-color: var(--card-bg);
+  color: var(--text);
+  border-color: #cbd5e1;
 }
 
 /* Placeholder text - deve essere leggibile ma più tenue */
@@ -1304,28 +1263,28 @@ input[type="date"],
 input[type="number"],
 input[type="search"],
 input[type="password"],
-select {
-  background-color: var(--card-bg) !important;
-  color: var(--text) !important;
-  border-color: var(--border) !important;
+select:not(.presence-select):not(.payment-select) {
+  background-color: var(--card-bg);
+  color: var(--text);
+  border-color: #cbd5e1;
 }
 
 /* Assicura che gli input nei modali abbiano sempre il colore corretto */
-.modal input,
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 .modal textarea,
 .modal select {
-  background-color: var(--card-bg) !important;
-  color: var(--text) !important;
-  border-color: var(--border) !important;
+  background-color: var(--card-bg);
+  color: var(--text);
+  border: 1px solid #cbd5e1;
 }
 
 /* Override per classi Tailwind specifiche usate nei modali */
 [data-theme="dark"] input.border-gray-300,
 [data-theme="dark"] textarea.border-gray-300,
 [data-theme="dark"] select.border-gray-300 {
-  background-color: var(--card-bg) !important;
-  color: var(--text) !important;
-  border-color: var(--border) !important;
+  background-color: #1f2937;
+  color: var(--text);
+  border-color: #64748b;
 }
 
 /* Per input senza classi esplicite ma con classi Tailwind */
@@ -1336,29 +1295,27 @@ select {
 }
 
 /* Assicura che il valore negli input sia sempre visibile */
-[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 [data-theme="dark"] textarea,
-[data-theme="dark"] select {
-  -webkit-text-fill-color: var(--text) !important;
-  color: var(--text) !important;
+[data-theme="dark"] select:not(.presence-select):not(.payment-select) {
+  -webkit-text-fill-color: var(--text);
+  color: var(--text);
 }
 
 /* Selettori più specifici per input con classi Tailwind */
-[data-theme="dark"] input.mt-1,
-[data-theme="dark"] input.block,
-[data-theme="dark"] input.w-full,
-[data-theme="dark"] input.rounded-lg,
-[data-theme="dark"] input.border-gray-300,
+[data-theme="dark"] input.mt-1:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] input.block:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] input.w-full:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] input.rounded-lg:not([type="checkbox"]):not([type="radio"]),
 [data-theme="dark"] textarea.mt-1,
 [data-theme="dark"] textarea.block,
 [data-theme="dark"] textarea.w-full,
-[data-theme="dark"] select.mt-1,
-[data-theme="dark"] select.block,
-[data-theme="dark"] select.w-full {
-  background-color: var(--card-bg) !important;
-  color: var(--text) !important;
-  -webkit-text-fill-color: var(--text) !important;
-  border-color: var(--border) !important;
+[data-theme="dark"] select.mt-1:not(.presence-select):not(.payment-select),
+[data-theme="dark"] select.block:not(.presence-select):not(.payment-select),
+[data-theme="dark"] select.w-full:not(.presence-select):not(.payment-select) {
+  background-color: #1f2937;
+  color: var(--text);
+  border-color: #64748b;
 }
 
 /* Per Chrome/Edge - risolve problema colore testo invisibile */
@@ -1383,19 +1340,14 @@ select {
   color: var(--text) !important;
 }
 
-/* Font medium e semibold - assicura contrasto */
-[data-theme="dark"] .font-medium,
-[data-theme="dark"] .font-semibold {
-  color: var(--text) !important;
+
+/* Links (solo testo puro: evita sovrascrittura CTA, pill e bottom nav) */
+[data-theme="dark"] a:not([class*="bg-"]):not([class*="text-"]):not(.btn-primary):not(.btn-secondary):not(.btn-danger):not(.nav-item) {
+  color: #4ade80;
 }
 
-/* Links */
-[data-theme="dark"] a {
-  color: var(--brand);
-}
-
-[data-theme="dark"] a:hover {
-  color: var(--brand-strong);
+[data-theme="dark"] a:not([class*="bg-"]):not([class*="text-"]):not(.btn-primary):not(.btn-secondary):not(.btn-danger):not(.nav-item):hover {
+  color: #86efac;
 }
 
 .field-error {
@@ -1922,128 +1874,19 @@ body.dragging * {
    COMPREHENSIVE PRINT OVERRIDES FOR BUDGET
    ========================================= */
 @media print {
-
-  /* 1. Global Reset & Visibility */
-  html,
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: white !important;
-    color: black !important;
-    width: 100% !important;
-    height: auto !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-
-  /* 2. Hide Application Shell & Navigation */
-  #mainSidebar,
-  #shared-header,
-  #shared-modals,
-  #saveBudgetBtn,
-  #printBudgetBtn,
-  #addLegBtn,
-  #addVarBtn,
-  .no-print,
-  button,
-  .toast-container,
-  header,
-  nav,
-  .tabs-nav {
-    display: none !important;
-  }
-
-  /* 3. Force Main Content Layout */
-  #app,
-  #main-content {
-    display: block !important;
-    position: static !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    overflow: visible !important;
-    transform: none !important;
-    /* Remove transforms that hide content off-screen */
-    background: white !important;
-  }
-
-  .tab-content {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-  }
-
-  section {
-    page-break-inside: auto;
-  }
-
-  /* 4. Improve Readability & Ink Saving */
-  h2,
-  h3,
-  h4,
-  label,
-  span,
-  p {
-    color: black !important;
-    box-shadow: none !important;
-    text-shadow: none !important;
-  }
-
-  /* 5. Clean inputs for print */
-  input,
-  select,
-  textarea {
-    border: none !important;
-    background: transparent !important;
-    color: black !important;
-    font-weight: bold;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-  }
-
-  /* Remove placeholders */
-  input::placeholder {
-    color: transparent !important;
-  }
-
-  /* 6. Force Details Open & Framed */
-  details {
-    display: block !important;
-    border: 1px solid #ccc !important;
-    margin-bottom: 1em;
-    padding: 10px;
-    page-break-inside: avoid;
-    background: white !important;
-  }
-
-  details[open] summary {
-    border-bottom: 1px solid #eee;
-    margin-bottom: 0.5em;
-    padding-bottom: 0.5em;
-    font-weight: bold;
-  }
-
-  summary {
-    list-style: none !important;
-  }
-
-  /* 7. Remove heavy backgrounds */
-  [class*="bg-"] {
-    background-color: transparent !important;
-    border: 1px solid #eee !important;
-    /* Retain border for structure */
-  }
-
-  /* Retain specific helpful borders/layout */
-  .grid {
-    display: grid !important;
-    grid-gap: 10px !important;
-  }
+  body.print-budget { margin: 0 !important; padding: 0 !important; background: white !important; color: black !important; width: 100% !important; height: auto !important; overflow: visible !important; display: block !important; }
+  body.print-budget #mainSidebar, body.print-budget #shared-header, body.print-budget #shared-modals, body.print-budget #saveBudgetBtn, body.print-budget #printBudgetBtn, body.print-budget #addLegBtn, body.print-budget #addVarBtn, body.print-budget .no-print, body.print-budget button, body.print-budget #toast-container, body.print-budget header, body.print-budget nav, body.print-budget .tabs-nav { display: none !important; }
+  body.print-budget #app, body.print-budget #main-content { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; transform: none !important; background: white !important; }
+  body.print-budget .tab-content { display: block !important; visibility: visible !important; opacity: 1 !important; }
+  body.print-budget section { page-break-inside: auto; }
+  body.print-budget h2, body.print-budget h3, body.print-budget h4, body.print-budget label, body.print-budget span, body.print-budget p { color: black !important; box-shadow: none !important; text-shadow: none !important; }
+  body.print-budget input, body.print-budget select, body.print-budget textarea { border: none !important; background: transparent !important; color: black !important; font-weight: bold; -webkit-appearance: none; -moz-appearance: none; appearance: none; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+  body.print-budget input::placeholder { color: transparent !important; }
+  body.print-budget details { display: block !important; border: 1px solid #ccc !important; margin-bottom: 1em; padding: 10px; page-break-inside: avoid; background: white !important; }
+  body.print-budget details[open] summary { border-bottom: 1px solid #eee; margin-bottom: 0.5em; padding-bottom: 0.5em; font-weight: bold; }
+  body.print-budget summary { list-style: none !important; }
+  body.print-budget #main-content [class*="bg-"] { background-color: transparent !important; border: 1px solid #eee !important; }
+  body.print-budget .grid { display: grid !important; grid-gap: 10px !important; }
 }
 
 /* ============================================================
@@ -2843,7 +2686,7 @@ body.dragging * {
   --text: #0f172a;
   --text-secondary: #334155;
   --muted: #64748b;
-  --brand: #16a34a;
+  --brand: #15803d;
   --brand-strong: #15803d;
   --border: #e2e8f0;
   --header-bg: #15803d;
@@ -2862,7 +2705,7 @@ body.dragging * {
   --text: #f9fafb;
   --text-secondary: #d1d5db;
   --muted: #9ca3af;
-  --brand: #16a34a;
+  --brand: #15803d;
   --brand-strong: #15803d;
   --border: #1f2937;
   --header-bg: #15803d;
@@ -2928,10 +2771,10 @@ body {
   background-color: #1f2937 !important;
 }
 
-[data-theme="dark"] .border-gray-100,
-[data-theme="dark"] .border-gray-200,
-[data-theme="dark"] .border-gray-700,
-[data-theme="dark"] .border-gray-700\/60 {
+[data-theme="dark"] .border-gray-100:not(input):not(textarea):not(select),
+[data-theme="dark"] .border-gray-200:not(input):not(textarea):not(select),
+[data-theme="dark"] .border-gray-700:not(input):not(textarea):not(select),
+[data-theme="dark"] .border-gray-700\/60:not(input):not(textarea):not(select) {
   border-color: #1f2937 !important;
 }
 
@@ -2985,7 +2828,12 @@ body {
 
 .stitch-bottom-nav .bottom-nav-item.active {
   background-color: var(--bottom-nav-active-bg);
-  color: var(--bottom-nav-active-text);
+  color: var(--bottom-nav-active-text) !important;
+}
+
+.stitch-bottom-nav .bottom-nav-item.active svg,
+.stitch-bottom-nav .bottom-nav-item.active span {
+  color: var(--bottom-nav-active-text) !important;
 }
 
 .stitch-bottom-nav .bottom-nav-item.active span {
@@ -3052,11 +2900,12 @@ body {
   border-color: #1f2937 !important;
 }
 
-[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
-[data-theme="dark"] select,
-[data-theme="dark"] textarea {
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.border-none):not(.command-palette-input):not(.invalid):not(.valid):not(:focus),
+[data-theme="dark"] .modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.border-none):not(.invalid):not(.valid):not(:focus),
+[data-theme="dark"] select:not(.presence-select):not(.payment-select):not(.border-none):not(.invalid):not(.valid):not(:focus),
+[data-theme="dark"] textarea:not(.border-none):not(.invalid):not(.valid):not(:focus) {
   background-color: #1f2937;
-  border-color: #374151;
+  border: 1px solid #64748b;
   color: #f9fafb;
 }
 
@@ -3116,4 +2965,50 @@ body {
 .presence-table td,
 #main-content .font-mono {
   font-variant-numeric: tabular-nums;
+}
+
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.border-none):not(.command-palette-input):not(.invalid):not(.valid):not(:focus),
+textarea:not(.border-none):not(.invalid):not(.valid):not(:focus),
+select:not(.presence-select):not(.payment-select):not(.border-none):not(.invalid):not(.valid):not(:focus) {
+  border: 1px solid #cbd5e1;
+}
+
+/* ==========================================================================
+   FIX PHASE: Mobile Safe-Area, Toast Offset, Hero CTA Contrast & Input Polish
+   ========================================================================== */
+@media (max-width: 767px) {
+  #main-content {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
+  }
+  #toast-container {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+    right: 0.75rem !important;
+    left: 0.75rem !important;
+  }
+}
+@media (min-width: 768px) {
+  #toast-container {
+    bottom: 1rem !important;
+    right: 1rem !important;
+  }
+}
+#toast-container {
+  z-index: 2000;
+}
+#homeHeroBanner a.bg-white,
+[data-theme="dark"] #homeHeroBanner a.bg-white {
+  background-color: #ffffff !important;
+  color: #15803d !important;
+}
+[data-theme="dark"] #homeHeroBanner a.text-white {
+  color: #ffffff !important;
+}
+[data-theme="dark"] .stitch-bottom-nav .bottom-nav-item:not(.active),
+[data-theme="dark"] .stitch-bottom-nav .bottom-nav-item:not(.active) span {
+  color: #9ca3af;
+}
+[data-theme="dark"] .stitch-bottom-nav .bottom-nav-item.active,
+[data-theme="dark"] .stitch-bottom-nav .bottom-nav-item.active span {
+  color: #4ade80;
 }

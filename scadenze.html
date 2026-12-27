@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Scadenze Anno Scout - Reparto Maori</title>
     <meta name="description" content="Visualizzazione e gestione scadenze e promemoria dell'anno scout" />
     <meta name="theme-color" content="#15803d" />
@@ -18,8 +18,25 @@
     <link rel="manifest" href="manifest.json" />
 
     <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
     <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
 </head>
 
@@ -142,13 +159,13 @@
             <div class="bg-gray-50 dark:bg-gray-800/60 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700/60 mb-6 space-y-4">
                 <!-- Riga Superiore: Ricerca e Stato -->
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <div class="relative flex-1">
+                    <div class="relative flex-1 min-w-0">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400 pointer-events-none">🔍</span>
                         <input type="text" id="searchInput" placeholder="Cerca tra le scadenze (titolo, note, esploratore)..." class="w-full pl-9 pr-4 py-2 text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition" />
                     </div>
 
-                    <div class="flex items-center gap-2">
-                        <select id="statusFilter" class="text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-green-500 outline-none">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full sm:w-auto min-w-0">
+                        <select id="statusFilter" aria-label="Filtra per stato" class="w-full sm:w-auto min-w-0 text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-green-500 outline-none">
                             <option value="all">Tutti gli stati</option>
                             <option value="imminent">🚨 In scadenza / Imminenti (15 gg)</option>
                             <option value="future">📅 In arrivo / Future</option>
@@ -156,7 +173,7 @@
                             <option value="completed">✅ Completate</option>
                         </select>
 
-                        <select id="sortOrder" class="text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-green-500 outline-none">
+                        <select id="sortOrder" aria-label="Ordina scadenze" class="w-full sm:w-auto min-w-0 text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-green-500 outline-none">
                             <option value="date-asc">Data (Crescente)</option>
                             <option value="date-desc">Data (Decrescente)</option>
                             <option value="title-asc">Titolo (A-Z)</option>
@@ -166,7 +183,7 @@
 
                 <!-- Tabs Categorie -->
                 <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-gray-200 dark:border-gray-700/60" id="categoryTabs">
-                    <button data-cat="all" class="cat-tab px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-green-600 text-white shadow-sm">
+                    <button data-cat="all" class="cat-tab px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-green-700 text-white shadow-sm">
                         🌐 Tutte (<span id="countTabAll">0</span>)
                     </button>
                     <button data-cat="medical" class="cat-tab px-3 py-1.5 text-xs font-medium rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all">
@@ -203,7 +220,7 @@
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-md mx-auto">
                     Non ci sono scadenze corrispondenti ai filtri impostati per l'anno scout selezionato.
                 </p>
-                <button id="emptyAddBtn" class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition">
+                <button id="emptyAddBtn" class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 bg-green-700 hover:bg-green-800 text-white text-xs font-semibold rounded-lg transition">
                     <span>➕</span> Aggiungi una scadenza personalizzata
                 </button>
             </div>
@@ -324,7 +341,7 @@
                     <button type="button" id="cancelModalBtn" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition">
                         Annulla
                     </button>
-                    <button type="submit" id="saveDeadlineBtn" class="px-5 py-2 text-sm font-semibold bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-sm transition">
+                    <button type="submit" id="saveDeadlineBtn" class="px-5 py-2 text-sm font-semibold bg-green-700 hover:bg-green-800 text-white rounded-lg shadow-sm transition">
                         Salva Scadenza
                     </button>
                 </div>

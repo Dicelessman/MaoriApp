@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#15803d" />
     <title>Progressione Verticale e Orizzontale - Scout Maori</title>
     <meta name="description" content="Progressione Verticale e Orizzontale Reparto Scout Maori" />
 
@@ -17,8 +18,25 @@
     <link rel="manifest" href="manifest.json" />
 
     <!-- CSS -->
-    <link rel="stylesheet" href="style.css?v=3.2.0" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
+    <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
     <!-- FontAwesome (opzionale, se serve per icone extra) -->
 
     <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>

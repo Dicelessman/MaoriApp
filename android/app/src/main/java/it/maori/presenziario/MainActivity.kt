@@ -4,15 +4,21 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
+import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -23,6 +29,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -185,11 +194,16 @@ class MainActivity : ComponentActivity() {
 
     private fun buildUrl(baseUrl: String, path: String): String {
         if (path.isBlank()) return "$baseUrl/"
-        return if (path.startsWith("http://") || path.startsWith("https://")) {
-            path
-        } else {
-            baseUrl + (if (path.startsWith("/")) path else "/$path")
+        val trimmed = path.trim()
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            val parsed = Uri.parse(trimmed)
+            val appHost = Uri.parse(baseUrl).host?.lowercase()
+            return if (parsed.host?.lowercase() == appHost) trimmed else "$baseUrl/"
         }
+        if (trimmed.startsWith("//") || trimmed.contains("\\")) {
+            return "$baseUrl/"
+        }
+        return baseUrl + (if (trimmed.startsWith("/")) trimmed else "/$trimmed")
     }
 
     private fun isAppHost(uri: Uri?): Boolean {
@@ -324,6 +338,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            addJavascriptInterface(object {
+                @JavascriptInterface
+                fun saveBase64File(base64Data: String, fileName: String?, mimeType: String?) {
+                    runOnUiThread {
+                        if (isAppHost(Uri.parse(this@apply.url ?: ""))) {
+                            saveExportedBase64(base64Data, fileName, mimeType)
+                        }
+                    }
+                }
+            }, "MaoriDownloadBridge")
+
             setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 if (url.startsWith("http://") || url.startsWith("https://")) {
                     try {
@@ -340,6 +365,30 @@ class MainActivity : ComponentActivity() {
                     } catch (_: Exception) {
                         openExternalUri(Uri.parse(url))
                     }
+                } else if (url.startsWith("data:")) {
+                    val fileName = URLUtil.guessFileName("export", contentDisposition, mimeType)
+                    saveExportedDataUrl(url, fileName, mimeType)
+                } else if (url.startsWith("blob:") && isAppHost(Uri.parse(this.url ?: ""))) {
+                    val fileNameLiteral = JSONObject.quote(URLUtil.guessFileName("export", contentDisposition, mimeType))
+                    val safeMimeLiteral = JSONObject.quote(mimeType ?: "application/octet-stream")
+                    val safeBlobLiteral = JSONObject.quote(url)
+                    val js = """
+                        (function() {
+                            fetch($safeBlobLiteral)
+                              .then(function(r) { return r.blob(); })
+                              .then(function(b) {
+                                var reader = new FileReader();
+                                reader.onloadend = function() {
+                                  if (window.MaoriDownloadBridge && typeof reader.result === 'string') {
+                                    window.MaoriDownloadBridge.saveBase64File(reader.result, $fileNameLiteral, $safeMimeLiteral);
+                                  }
+                                };
+                                reader.readAsDataURL(b);
+                              })
+                              .catch(function() {});
+                        })();
+                    """.trimIndent()
+                    evaluateJavascript(js, null)
                 } else {
                     Toast.makeText(
                         this@MainActivity,
@@ -363,6 +412,54 @@ class MainActivity : ComponentActivity() {
         webView = wv
         swipeRefreshLayout = swipe
         return swipe
+    }
+
+    private fun saveExportedDataUrl(dataUrl: String, fileName: String?, fallbackMime: String?) {
+        saveExportedBase64(dataUrl, fileName, fallbackMime)
+    }
+
+    private fun saveExportedBase64(rawData: String, fileName: String?, fallbackMime: String?) {
+        try {
+            val commaIdx = rawData.indexOf(',')
+            val header = if (commaIdx >= 0) rawData.substring(0, commaIdx) else ""
+            val payload = if (commaIdx >= 0) rawData.substring(commaIdx + 1) else rawData
+            if (payload.length > 14 * 1024 * 1024) {
+                Toast.makeText(this, "File troppo grande per l'esportazione locale.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val bytes = if (header.contains(";base64", ignoreCase = true) || commaIdx < 0) {
+                Base64.decode(payload, Base64.DEFAULT)
+            } else {
+                Uri.decode(payload).toByteArray(Charsets.UTF_8)
+            }
+            val mimeFromHeader = Regex("data:([^;]+)").find(header)?.groupValues?.getOrNull(1)
+            val safeMime = (mimeFromHeader ?: fallbackMime ?: "application/octet-stream").trim()
+            val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(safeMime)
+            val cleanedName = (fileName ?: "maori-export")
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .trimStart('.')
+                .ifBlank { "maori-export" }
+            val finalName = if (cleanedName.contains('.') || ext.isNullOrBlank()) cleanedName else "$cleanedName.$ext"
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, finalName)
+                    put(MediaStore.Downloads.MIME_TYPE, safeMime)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    contentResolver.openOutputStream(uri)?.use { out -> out.write(bytes) }
+                }
+            } else {
+                val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                if (!dir.exists()) dir.mkdirs()
+                FileOutputStream(File(dir, finalName)).use { out -> out.write(bytes) }
+            }
+            Toast.makeText(this, "File salvato in Download: $finalName", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Impossibile salvare il file esportato.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openExternalUri(uri: Uri) {

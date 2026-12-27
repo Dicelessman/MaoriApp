@@ -42,14 +42,21 @@ UI.renderCurrentPage = async function () {
     updateTopStats();
 };
 
-// Inizializzazione al caricamento della pagina
+// Inizializzazione al caricamento della pagina (rinvia fetch Firestore a post-auth / Demo)
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         setupEventListeners();
-        await loadData();
         renderCheckboxes();
-        renderCurrentTab();
-        updateTopStats();
+        if (UI?.currentUser) {
+            await loadData();
+            renderCurrentTab();
+            updateTopStats();
+        } else {
+            MenuState.ricette = [...RICETTE_BASE];
+            if (!MenuState.currentMenu) MenuState.currentMenu = createDefaultMenu();
+            renderCurrentTab();
+            updateTopStats();
+        }
     } catch (err) {
         console.error('Errore inizializzazione Menù & Cambusa:', err);
     }

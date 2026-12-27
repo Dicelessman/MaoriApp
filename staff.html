@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Staff - Scout Maori</title>
     <meta name="description" content="Gestione staff Reparto Scout Maori" />
     <meta name="theme-color" content="#15803d" />
@@ -17,8 +17,25 @@
     <link rel="manifest" href="manifest.json" />
     
     <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
     <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
 </head>
 <body class="bg-gray-100 flex flex-col min-h-screen">
@@ -127,7 +144,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap" role="tablist" id="accessRequestsFilterTabs">
                   <button
                     type="button"
-                    class="access-filter-btn px-3 py-1 text-xs font-semibold rounded-full bg-green-600 text-white shadow-sm transition-colors"
+                    class="access-filter-btn px-3 py-1 text-xs font-semibold rounded-full bg-green-700 text-white shadow-sm transition-colors"
                     data-filter="all"
                     onclick="UI.filterAccessRequests('all')"
                   >Tutti <span id="countReqAll" class="ml-1 opacity-80">(0)</span></button>

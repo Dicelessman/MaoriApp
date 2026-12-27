@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Preventivo Attività - Reparto Maori</title>
     <meta name="description" content="Calcolo preventivo completo Reparto Maori" />
     <meta name="theme-color" content="#15803d" />
@@ -18,8 +18,25 @@
     <link rel="manifest" href="manifest.json" />
 
     <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
     <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
     <style>
         @media print {
@@ -100,7 +117,7 @@
     </style>
 </head>
 
-<body class="bg-gray-100 flex flex-col min-h-screen">
+<body class="bg-gray-100 flex flex-col min-h-screen print-budget">
     <div id="app" class="max-w-4xl mx-auto w-full bg-white shadow-lg rounded-xl overflow-hidden my-1.5">
         <!-- Header condiviso -->
         <div id="shared-header"></div>
@@ -205,7 +222,7 @@
                                 </div>
                                 <div class="col-span-1">
                                     <button id="addLegBtn"
-                                        class="w-full bg-green-600 params-white text-white rounded p-1 hover:bg-green-700">+</button>
+                                        class="w-full bg-green-700 params-white text-white rounded p-1 hover:bg-green-800">+</button>
                                 </div>
                             </div>
                             <p class="text-xs text-gray-500 mt-2">* Convenzione Trenitalia: 20% sconto se >= 10 pax.
@@ -390,7 +407,7 @@
                                 </div>
                                 <div class="col-span-1">
                                     <button id="addVarBtn"
-                                        class="w-full bg-green-600 text-white rounded p-1 hover:bg-green-700 text-sm">+</button>
+                                        class="w-full bg-green-700 text-white rounded p-1 hover:bg-green-800 text-sm">+</button>
                                 </div>
                             </div>
                         </div>
@@ -460,7 +477,7 @@
                                     <button type="button" id="applyBreakEvenQuotaBtn" class="text-xs font-bold text-yellow-900 dark:text-yellow-200 bg-yellow-200 dark:bg-yellow-800/60 hover:bg-yellow-300 dark:hover:bg-yellow-700 px-2.5 py-1 rounded-md transition-all cursor-pointer shadow-xs">
                                         Imposta come Quota
                                     </button>
-                                    <button type="button" id="applyQuotaToActivityBtn" class="text-xs font-bold text-white bg-green-600 hover:bg-green-700 px-2.5 py-1 rounded-md transition-all cursor-pointer shadow-xs">
+                                    <button type="button" id="applyQuotaToActivityBtn" class="text-xs font-bold text-white bg-green-700 hover:bg-green-800 px-2.5 py-1 rounded-md transition-all cursor-pointer shadow-xs">
                                         Applica all'Attività
                                     </button>
                                 </div>
@@ -538,7 +555,7 @@
                                 <p class="text-xs text-emerald-100">Seleziona una lista scorte tematica e calcola automaticamente l'impatto sulla quota per ragazzo</p>
                             </div>
                         </div>
-                        <button id="closeImportScorteModalBtn" type="button" class="text-white hover:text-emerald-200 text-2xl font-bold p-1 leading-none cursor-pointer">✕</button>
+                        <button id="closeImportScorteModalBtn" aria-label="Chiudi modale importa scorte" type="button" class="text-white hover:text-emerald-200 text-2xl font-bold p-1 leading-none cursor-pointer">✕</button>
                     </div>
 
                     <!-- Filter & Controls Toolbar -->

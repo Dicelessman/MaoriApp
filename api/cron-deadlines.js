@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { applyCors, hasValidCronSecret, verifyStaffFromRequest, isSafeRelativeUrl } = require('./_security');
 
 /**
  * Esegue una richiesta HTTPS e restituisce { ok, status, data }.
@@ -134,23 +135,10 @@ function loadServiceAccountConfig(env = process.env) {
 }
 
 /**
- * Verifica l'autorizzazione Cron su richieste GET usando CRON_SECRET se configurato.
+ * Verifica l'autorizzazione Cron usando CRON_SECRET (fail-closed: rifiuta sempre se assente o errato).
  */
 function isAuthorizedRequest(req, env = process.env) {
-  const secret = env?.CRON_SECRET;
-  if (!secret) return true;
-
-  const method = String(req?.method || 'GET').toUpperCase();
-  const headers = req?.headers || {};
-  const auth = headers.authorization || headers.Authorization || '';
-  const cronHeader = headers['x-cron-secret'] || headers['X-Cron-Secret'] || '';
-  const hasValidSecret = auth === `Bearer ${secret}` || cronHeader === secret;
-
-  if (method === 'GET') {
-    return hasValidSecret;
-  }
-
-  return true;
+  return hasValidCronSecret(req, env);
 }
 
 /**
@@ -587,10 +575,16 @@ async function _parseBody(req) {
  * Handler HTTP Vercel per /api/cron-deadlines (GET Cron giornaliero + POST invio immediato).
  */
 async function handler(req, res, options = {}) {
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Cron-Secret');
+  const env = options.env || process.env;
+  const transport = options.transport || defaultTransport;
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+
+  applyCors(req, res, {
+    methods: 'GET,OPTIONS,POST',
+    allowHeaders: 'Content-Type, Authorization, X-Cron-Secret',
+    env
+  });
+  res.setHeader('Cache-Control', 'no-store');
 
   const method = String(req?.method || 'GET').toUpperCase();
   if (method === 'OPTIONS') {
@@ -603,12 +597,20 @@ async function handler(req, res, options = {}) {
     return;
   }
 
-  const env = options.env || process.env;
-  const transport = options.transport || defaultTransport;
-
-  if (!isAuthorizedRequest(req, env)) {
-    res.status(401).json({ error: 'UNAUTHORIZED' });
-    return;
+  if (method === 'GET') {
+    if (!isAuthorizedRequest(req, env)) {
+      res.status(401).json({ error: 'UNAUTHORIZED' });
+      return;
+    }
+  } else {
+    // POST richiede CRON_SECRET valido OPPURE ID token Firebase di un membro staff autorizzato
+    if (!isAuthorizedRequest(req, env)) {
+      const authResult = await verifyStaffFromRequest(req, { fetchImpl, env });
+      if (!authResult.ok) {
+        res.status(authResult.status).json({ error: authResult.error, message: authResult.message });
+        return;
+      }
+    }
   }
 
   const serviceAccount = loadServiceAccountConfig(env);
@@ -632,12 +634,18 @@ async function handler(req, res, options = {}) {
     // Modalità POST singola notifica immediata
     if (method === 'POST' && body.action === 'send_single' && body.item) {
       const item = body.item;
+      const rawUrl = item.url;
+      if (rawUrl !== undefined && rawUrl !== null && String(rawUrl).trim() !== '' && !isSafeRelativeUrl(String(rawUrl))) {
+        res.status(400).json({ error: 'INVALID_URL', message: 'URL notifica non consentito.' });
+        return;
+      }
+      const safeUrl = (rawUrl && String(rawUrl).trim()) ? String(rawUrl).trim() : '/scadenze.html';
       const singleNotification = {
-        reminderKey: item.tag || `manual_deadline_${item.id || Date.now()}`,
-        type: item.type || 'deadline_reminder',
-        title: item.titolo || item.title || '⏰ Scadenza Reparto',
-        body: item.body || item.descrizione || 'Promemoria scadenza',
-        url: item.url || '/scadenze.html',
+        reminderKey: String(item.tag || `manual_deadline_${item.id || Date.now()}`).slice(0, 120),
+        type: String(item.type || 'deadline_reminder').slice(0, 60),
+        title: String(item.titolo || item.title || '⏰ Scadenza Reparto').slice(0, 200),
+        body: String(item.body || item.descrizione || 'Promemoria scadenza').slice(0, 500),
+        url: safeUrl,
         notificationType: 'warning'
       };
 

@@ -190,6 +190,7 @@
         <form id="activityModalCommentForm" class="space-y-2">
           <textarea 
             id="activityModalCommentText" 
+            aria-label="Testo commento attività"
             rows="3" 
             placeholder="Aggiungi un commento o una nota su questa attività..."
             class="w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-200 p-2 text-sm"
@@ -221,7 +222,7 @@
         role="tab"
         aria-selected="true"
         aria-controls="loginPanel"
-        class="flex-1 py-2 text-sm font-semibold bg-green-600 text-white transition-colors"
+        class="flex-1 py-2 text-sm font-semibold bg-green-700 text-white transition-colors"
         onclick="window.UI && UI._switchAuthTab('login')"
       >Accedi</button>
       <button
@@ -251,7 +252,7 @@
         <button type="submit" class="btn-primary w-full">Accedi</button>
         <div class="relative flex py-1.5 items-center">
           <div class="flex-grow border-t border-gray-200 dark:border-gray-700"></div>
-          <span class="flex-shrink mx-2 text-[11px] text-gray-400">oppure per test locale</span>
+          <span class="flex-shrink mx-2 text-[11px] text-gray-500">oppure per test locale</span>
           <div class="flex-grow border-t border-gray-200 dark:border-gray-700"></div>
         </div>
         <button type="button" id="demoLoginBtn"
@@ -289,7 +290,7 @@
           <label for="regPassword" class="block text-sm font-medium text-gray-700">Password</label>
           <input id="regPassword" type="password" required autocomplete="new-password" minlength="6"
             class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-200" />
-          <p class="mt-0.5 text-xs text-gray-400">Minimo 6 caratteri</p>
+          <p class="mt-0.5 text-xs text-gray-500">Minimo 6 caratteri</p>
         </div>
         <div>
           <label for="regRuolo" class="block text-sm font-medium text-gray-700">Ruolo richiesto</label>
@@ -423,7 +424,7 @@
 <!-- Widget Globale Chat IA Interna (visibile solo allo Staff autenticato) -->
 <button id="maoriAiFab"
   type="button"
-  class="hidden fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-green-700 hover:bg-green-800 text-white font-semibold text-sm shadow-lg border border-green-600 transition-all cursor-pointer"
+  class="hidden fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 right-3 md:right-4 z-[45] inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-green-700 hover:bg-green-800 text-white font-semibold text-sm shadow-lg border border-green-600 transition-all cursor-pointer"
   aria-label="Apri Assistente IA Maori"
   aria-expanded="false"
   aria-controls="maoriAiDrawer">
@@ -432,7 +433,7 @@
 </button>
 
 <aside id="maoriAiDrawer"
-  class="hidden fixed bottom-16 right-3 sm:right-4 z-50 w-[calc(100vw-1.5rem)] sm:w-[400px] h-[72vh] max-h-[600px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+  class="hidden fixed bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:bottom-16 right-3 sm:right-4 z-[60] w-[calc(100vw-1.5rem)] sm:w-[400px] h-[65vh] md:h-[72vh] max-h-[600px] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
   role="dialog"
   aria-label="Assistente IA Maori">
   <header class="px-3.5 py-2.5 bg-green-700 text-white flex items-center justify-between gap-2 shrink-0">
@@ -444,9 +445,9 @@
       </div>
     </div>
     <div class="flex items-center gap-1 shrink-0">
-      <button id="maoriAiVoiceToggleBtn" type="button" class="maori-ai-hdr-btn" title="Attiva modalità risposte brevi (predisposizione vocale)">🎙️</button>
-      <button id="maoriAiClearBtn" type="button" class="maori-ai-hdr-btn" title="Nuova conversazione">🗑️</button>
-      <button id="maoriAiCloseBtn" type="button" class="maori-ai-hdr-btn" title="Chiudi chat">✕</button>
+      <button id="maoriAiVoiceToggleBtn" type="button" class="maori-ai-hdr-btn" aria-label="Attiva modalità risposte brevi" title="Attiva modalità risposte brevi (predisposizione vocale)">🎙️</button>
+      <button id="maoriAiClearBtn" type="button" class="maori-ai-hdr-btn" aria-label="Nuova conversazione" title="Nuova conversazione">🗑️</button>
+      <button id="maoriAiCloseBtn" type="button" class="maori-ai-hdr-btn" aria-label="Chiudi chat assistente" title="Chiudi chat">✕</button>
     </div>
   </header>
 
@@ -455,6 +456,7 @@
   <form id="maoriAiForm" class="p-2.5 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center gap-2 shrink-0">
     <input id="maoriAiInput"
       type="text"
+      aria-label="Messaggio per Assistente IA Maori"
       autocomplete="off"
       placeholder="Chiedi o agisci (es. segna presente Andrea)..."
       class="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 outline-none" />

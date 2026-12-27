@@ -4,6 +4,7 @@
  */
 
 import { normalizeString } from './cngei-sync.js';
+import { toYyyyMmDd } from '../utils/utils.js';
 
 /**
  * Classifica il tipo di attività MaoriApp2 appropriato in base alle informazioni dell'evento CNGEI
@@ -52,10 +53,12 @@ export function findMatchingExistingActivity(evento, existingActivities = []) {
 
   // 2. Verifica per data inizio e nome analogo
   const normNome = normalizeString(evento.nome || '');
+  const evDateStr = evento.inizioEvento ? toYyyyMmDd(evento.inizioEvento) : '';
   const byNameAndDate = existingActivities.find(a => {
-    if (a.data !== evento.inizioEvento) return false;
+    const aDateStr = a.data ? toYyyyMmDd(a.data) : '';
+    if (!evDateStr || aDateStr !== evDateStr) return false;
     const aNorm = normalizeString(a.descrizione || '');
-    return aNorm.includes(normNome) || normNome.includes(aNorm);
+    return Boolean(normNome && aNorm && (aNorm.includes(normNome) || normNome.includes(aNorm)));
   });
 
   return byNameAndDate || null;

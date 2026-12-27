@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Gara di Reparto - Scout Maori</title>
   <meta name="description" content="Tabellone classifica pattuglie, assegnazione punti e categorie personalizzabili della Gara di Reparto" />
   <meta name="theme-color" content="#15803d" />
@@ -18,8 +18,25 @@
   <link rel="manifest" href="manifest.json" />
 
   <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
   <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
 </head>
 
@@ -202,14 +219,14 @@
   </div>
 
   <!-- MODALE: Assegna Punti -->
-  <div id="modalAssegnaPunti" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div id="modalAssegnaPunti" class="modal fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 space-y-5 animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
         <div class="flex items-center gap-2">
           <span class="text-2xl">⭐</span>
           <h3 class="text-lg font-bold text-gray-900 dark:text-white">Assegna Punti Gara</h3>
         </div>
-        <button type="button" id="closeAssegnaPuntiModal" class="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+        <button type="button" id="closeAssegnaPuntiModal" aria-label="Chiudi modale assegna punti" class="p-1.5 text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
           ✕
         </button>
       </div>
@@ -288,7 +305,7 @@
   </div>
 
   <!-- MODALE: Gestione Categorie Personalizzabili Anno per Anno -->
-  <div id="modalGestioneCategorie" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div id="modalGestioneCategorie" class="modal fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 space-y-5 max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700">
         <div class="flex items-center gap-2">
@@ -298,7 +315,7 @@
             <p class="text-xs text-gray-500 dark:text-gray-400">Personalizza o aggiungi criteri di punteggio per l'anno scout</p>
           </div>
         </div>
-        <button type="button" id="closeGestioneCategorieModal" class="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+        <button type="button" id="closeGestioneCategorieModal" aria-label="Chiudi modale categorie gara" class="p-1.5 text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
           ✕
         </button>
       </div>

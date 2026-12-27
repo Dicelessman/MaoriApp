@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Reparto Scout Maori - Home</title>
   <meta name="description" content="Home page e bacheca operativa del Reparto Scout Maori: prossima attività, calendario, scadenze e link utili." />
   <meta name="theme-color" content="#15803d" />
@@ -18,8 +18,25 @@
   <link rel="manifest" href="manifest.json" />
 
   <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
   <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
 </head>
 
@@ -42,7 +59,7 @@
               <span>🔗</span>
               <span>Gestisci Link Esterno</span>
             </h3>
-            <button type="button" onclick="UI.closeModal('homeLinkModal')" class="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg">
+            <button type="button" onclick="UI.closeModal('homeLinkModal')" aria-label="Chiudi modale link esterno" class="p-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 rounded-lg">
               ✕
             </button>
           </div>
@@ -102,11 +119,11 @@
       <!-- Sezione 1: Widget Prossima Attività (conforme ad allegato 1.jpg) -->
       <section id="homeNextActivitySection" aria-label="Prossima Attività Imminente">
         <div class="flex items-center justify-between mb-2 px-1">
-          <h3 class="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+          <h3 class="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-[#9ca3af] flex items-center gap-1.5">
             <span>⚡</span>
             <span>Attività Imminente in Programma</span>
           </h3>
-          <a href="calendario.html" class="text-xs font-bold text-green-700 dark:text-green-400 hover:underline flex items-center gap-1">
+          <a href="calendario.html" class="text-xs font-bold text-[#15803d] dark:text-[#4ade80] hover:underline flex items-center gap-1">
             <span>Tutto il Calendario</span>
             <span>➔</span>
           </a>
@@ -186,7 +203,7 @@
           </div>
         </div>
 
-        <div id="homeExternalLinksContainer" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div id="homeExternalLinksContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           <!-- Renderizzato da home.js -->
         </div>
       </section>

@@ -25,6 +25,8 @@ export function escapeHtml(str) {
  * @returns The JS Date object
  */
 export function toJsDate(value) {
+    if (value == null || value === '')
+        return new Date(NaN);
     if (value instanceof Date)
         return value;
     if (value && typeof value.toDate === 'function') {
@@ -40,14 +42,17 @@ export function toJsDate(value) {
 export function formatTimeAgo(date) {
     if (!date)
         return '';
+    const d = toJsDate(date);
+    if (isNaN(d.getTime()))
+        return '';
     const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
+    const diffMs = now.getTime() - d.getTime();
     const min = Math.floor(diffMs / 60000);
     if (min < 60)
         return `${min} min fa`;
     if (min < 1440)
         return `${Math.floor(min / 60)} h fa`;
-    return date.toLocaleDateString();
+    return d.toLocaleDateString();
 }
 const debounceTimers = {};
 /**
@@ -71,8 +76,15 @@ export function debounceWithRateLimit(key, fn, delay) {
 export function toYyyyMmDd(date) {
     if (!date) return '';
     try {
+        if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+            return date.trim();
+        }
         const d = toJsDate(date);
-        return d.toISOString().split('T')[0];
+        if (isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
     } catch {
         return '';
     }
@@ -181,7 +193,7 @@ export const OFFICIAL_DISTINTIVI_CATALOG = [
     { nome: 'IV Traccia - Interiorizzo', tipo: 'PV', categoria: 'Progressione Verticale', img: 'img/passi/traccia-interiorizzo.jpg', prezzoDefault: 1.50 },
 
     // Progressioni Orizzontali (PO - Specialità Verdi)
-    { nome: 'Abilità Aquatiche', tipo: 'PO', categoria: 'Specialità Verdi', img: 'img/specialita/abilita-acquatiche.png', prezzoDefault: 1.00 },
+    { nome: 'Abilità Acquatiche', tipo: 'PO', categoria: 'Specialità Verdi', img: 'img/specialita/abilita-acquatiche.png', prezzoDefault: 1.00 },
     { nome: 'Amicizia Internazionale', tipo: 'PO', categoria: 'Specialità Verdi', img: 'img/specialita/amicizia-internazionale.png', prezzoDefault: 1.00 },
     { nome: 'Animazione', tipo: 'PO', categoria: 'Specialità Verdi', img: 'img/specialita/animazione.png', prezzoDefault: 1.00 },
     { nome: 'Avventura', tipo: 'PO', categoria: 'Specialità Verdi', img: 'img/specialita/avventura.png', prezzoDefault: 1.00 },
@@ -665,9 +677,9 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
         const bName = getColorName(colors.bordo);
         const sName = getColorName(colors.sfondo);
 
-        return `<span style="display: inline-flex; align-items: center; gap: 2px; vertical-align: middle;" title="Bordo: ${bName}, Sfondo: ${sName}">` +
-            `<span style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1.2px solid #000000; background: #ffffff; color: #000000; font-size: 8.5px; font-weight: 800; border-radius: 2px; box-sizing: border-box; line-height: 1;" title="Bordo: ${bName}">${bInit}</span>` +
-            `<span style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1.2px solid #000000; background: #ffffff; color: #000000; font-size: 8.5px; font-weight: 800; border-radius: 2px; box-sizing: border-box; line-height: 1;" title="Sfondo: ${sName}">${sInit}</span>` +
+        return `<span style="display: inline-flex; align-items: center; gap: 2px; vertical-align: middle;" title="Bordo: ${escapeHtml(bName)}, Sfondo: ${escapeHtml(sName)}">` +
+            `<span style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1.2px solid #000000; background: #ffffff; color: #000000; font-size: 8.5px; font-weight: 800; border-radius: 2px; box-sizing: border-box; line-height: 1;" title="Bordo: ${escapeHtml(bName)}">${escapeHtml(bInit)}</span>` +
+            `<span style="display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1.2px solid #000000; background: #ffffff; color: #000000; font-size: 8.5px; font-weight: 800; border-radius: 2px; box-sizing: border-box; line-height: 1;" title="Sfondo: ${escapeHtml(sName)}">${escapeHtml(sInit)}</span>` +
         `</span>`;
     };
 
@@ -678,14 +690,14 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
           <div>
             <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #15803d;">Reparto Maori · Scheda di Progressione</div>
             <h1 style="font-size: 19px; font-weight: 800; margin: 2px 0 0 0; color: #111827; line-height: 1.2;">
-              Il sentiero di ${scout.nome || nomeCompleto}
-              ${ruoloPattuglia ? `<span style="font-size: 13px; font-weight: 600; color: #1e40af; margin-left: 6px;">(${ruoloPattuglia})</span>` : ''}
+              Il sentiero di ${escapeHtml(scout.nome || nomeCompleto)}
+              ${ruoloPattuglia ? `<span style="font-size: 13px; font-weight: 600; color: #1e40af; margin-left: 6px;">(${escapeHtml(ruoloPattuglia)})</span>` : ''}
             </h1>
           </div>
           <div style="text-align: right;">
             <div style="display: flex; gap: 4px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
-              ${pattuglia ? `<span style="display: inline-block; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 9999px; border: 1px solid #fde68a;">${pattuglia}</span>` : ''}
-              ${ruoloPattuglia ? `<span style="display: inline-block; background: #dbeafe; color: #1e40af; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 9999px; border: 1px solid #bfdbfe;">${ruoloPattuglia}</span>` : ''}
+              ${pattuglia ? `<span style="display: inline-block; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 9999px; border: 1px solid #fde68a;">${escapeHtml(pattuglia)}</span>` : ''}
+              ${ruoloPattuglia ? `<span style="display: inline-block; background: #dbeafe; color: #1e40af; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 9999px; border: 1px solid #bfdbfe;">${escapeHtml(ruoloPattuglia)}</span>` : ''}
             </div>
             <div style="font-size: 10px; color: #6b7280; margin-top: 2px;">Data: ${new Date().toLocaleDateString('it-IT')}</div>
           </div>
@@ -749,8 +761,8 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
                   <div style="padding: 5px 7px; border: 1px solid #e5e7eb; border-radius: 4px; background: ${isCompl ? '#f0fdf4' : '#ffffff'}; display: flex; align-items: flex-start; gap: 6px;">
                     <div style="font-size: 14px; line-height: 1; min-width: 16px; color: ${isCompl ? '#16a34a' : '#6b7280'};">${isCompl ? '☑' : '☐'}</div>
                     <div style="flex: 1; min-width: 0;">
-                      <div style="font-weight: 700; font-size: 10.5px; color: #111827;">${direzioniLabels[dir]} — Codice: ${code}</div>
-                      <div style="font-size: 10px; color: #374151; line-height: 1.3; margin-top: 1px;">${sfidaText || 'Nessuna descrizione'}</div>
+                      <div style="font-weight: 700; font-size: 10.5px; color: #111827;">${escapeHtml(direzioniLabels[dir])} — Codice: ${escapeHtml(code)}</div>
+                      <div style="font-size: 10px; color: #374151; line-height: 1.3; margin-top: 1px;">${escapeHtml(sfidaText || 'Nessuna descrizione')}</div>
                       ${dataSfida ? `<div style="font-size: 9px; color: #15803d; font-weight: 600; margin-top: 2px;">Completata il: ${fmtDate(dataSfida)}</div>` : ''}
                     </div>
                   </div>
@@ -766,7 +778,7 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
                 <div style="font-size: 14px; line-height: 1; min-width: 16px; color: #6b7280;">☐</div>
                 <div style="flex: 1; min-width: 0;">
                   <div style="font-weight: 700; font-size: 10.5px; color: #111827;">Sfida Bianca (Personale)</div>
-                  <div style="font-size: 10px; color: #374151; line-height: 1.3; margin-top: 1px;">${sfidaBianca}</div>
+                  <div style="font-size: 10px; color: #374151; line-height: 1.3; margin-top: 1px;">${escapeHtml(sfidaBianca)}</div>
                 </div>
               </div>
             `;
@@ -816,11 +828,11 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
                     const slug = getSpecialitaSlug(spName);
                     return `
                       <div style="display: flex; align-items: center; gap: 6px; background: #ffffff; border: 1px solid #86efac; padding: 3px 6px; border-radius: 4px; box-sizing: border-box;">
-                        <img src="img/specialita/${slug}.png" alt="${spName}" style="width: 24px; height: 24px; object-fit: contain; flex-shrink: 0;" onerror="this.style.display='none';" />
+                        <img src="img/specialita/${encodeURIComponent(slug)}.png" alt="${escapeHtml(spName)}" style="width: 24px; height: 24px; object-fit: contain; flex-shrink: 0;" onerror="this.style.display='none';" />
                         <div style="min-width: 0; flex: 1; line-height: 1.2;">
                           <div style="display: flex; align-items: center; gap: 3px; flex-wrap: wrap;">
                             ${renderSpecInitials(spName)}
-                            <span style="font-weight: 700; font-size: 10px; color: #14532d;">${spName}</span>
+                            <span style="font-weight: 700; font-size: 10px; color: #14532d;">${escapeHtml(spName)}</span>
                           </div>
                           ${spDate ? `<div style="font-size: 8.5px; font-weight: 600; color: #15803d; margin-top: 1px;">☑ ${fmtDate(spDate)}</div>` : ''}
                         </div>
@@ -854,11 +866,11 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
                       <div style="border: 1px solid #e5e7eb; border-radius: 5px; padding: 5px 7px; background: #fafafa;">
                         <div style="font-weight: 700; font-size: 10.5px; color: #1f2937; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;">
                           <span style="display: inline-flex; align-items: center; gap: 4px;">
-                            <img src="img/specialita/${slug}.png" alt="${spName}" style="width: 24px; height: 24px; object-fit: contain; flex-shrink: 0;" onerror="this.style.display='none';" />
+                            <img src="img/specialita/${encodeURIComponent(slug)}.png" alt="${escapeHtml(spName)}" style="width: 24px; height: 24px; object-fit: contain; flex-shrink: 0;" onerror="this.style.display='none';" />
                             ${renderSpecInitials(spName)}
-                            <span>${spName}</span>
+                            <span>${escapeHtml(spName)}</span>
                           </span>
-                          ${sp.note ? `<span style="font-size: 9px; font-weight: normal; color: #6b7280; font-style: italic;">Note: ${sp.note}</span>` : ''}
+                          ${sp.note ? `<span style="font-size: 9px; font-weight: normal; color: #6b7280; font-style: italic;">Note: ${escapeHtml(sp.note)}</span>` : ''}
                         </div>
                         <div style="display: grid; gap: 2.5px;">
                           ${prove.map((prova) => {
@@ -868,7 +880,7 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
                                 <div style="display: flex; align-items: flex-start; gap: 5px; font-size: 9.5px; background: white; padding: 2.5px 4px; border-radius: 3px; border: 1px solid #f3f4f6;">
                                   <span style="font-size: 11px; line-height: 1; color: ${pDone ? '#16a34a' : '#9ca3af'};">${pDone ? '☑' : '☐'}</span>
                                   <div style="flex: 1; min-width: 0; line-height: 1.25;">
-                                    <strong style="color: #374151;">${prova.nome}:</strong> ${prova.text || ''}
+                                    <strong style="color: #374151;">${escapeHtml(prova.nome)}:</strong> ${escapeHtml(prova.text || '')}
                                     ${pData ? `<span style="color: #15803d; font-weight: 600; margin-left: 3px;">(Superata il: ${fmtDate(pData)})</span>` : ''}
                                   </div>
                                 </div>
@@ -878,7 +890,7 @@ export function generateScoutSentieroHtml(scout, challenges = {}, specialitaList
                             <div style="display: flex; align-items: flex-start; gap: 5px; font-size: 9.5px; background: white; padding: 2.5px 4px; border-radius: 3px; border: 1px solid #f3f4f6;">
                               <span style="font-size: 11px; line-height: 1; color: ${sp.cr_data ? '#16a34a' : '#9ca3af'};">${sp.cr_data ? '☑' : '☐'}</span>
                               <div style="flex: 1; min-width: 0; line-height: 1.25;">
-                                <strong style="color: #374151;">Prova concordata con lo Staff:</strong> ${sp.cr_text || ''}
+                                <strong style="color: #374151;">Prova concordata con lo Staff:</strong> ${escapeHtml(sp.cr_text || '')}
                                 ${sp.cr_data ? `<span style="color: #15803d; font-weight: 600; margin-left: 3px;">(${fmtDate(sp.cr_data)})</span>` : ''}
                               </div>
                             </div>

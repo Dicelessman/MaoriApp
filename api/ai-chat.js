@@ -1,10 +1,8 @@
 // api/ai-chat.js - Vercel Serverless Function per l'Assistente IA interno di MaoriApp2
 // Usa Gemini Free Tier con Function Calling, validando il Firebase ID Token lato server.
 
-const fs = require('fs');
-const path = require('path');
+const { applyCors, readEnvVar: sharedReadEnvVar, verifyStaffFromRequest } = require('./_security');
 
-const DEFAULT_FIREBASE_WEB_API_KEY = 'AIzaSyAoa8Rrlplr001PitiFrqBkrbEWL3TWrL4';
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 
 const SYSTEM_INSTRUCTION = `Sei l'assistente IA operativo interno di **MaoriApp** (Reparto Scout Maori — CNGEI).
@@ -199,51 +197,8 @@ const TOOL_DECLARATIONS = [
   },
 ];
 
-function readEnvVar(name) {
-  const direct = (process.env[name] || '').trim();
-  if (direct) return direct;
-  try {
-    const candidates = [
-      path.resolve(process.cwd(), '.env.local'),
-      path.resolve(process.cwd(), '.env'),
-      path.resolve(__dirname, '../.env.local'),
-      path.resolve(__dirname, '../.env'),
-    ];
-    for (const envPath of candidates) {
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, 'utf8');
-        const re = new RegExp(`^${name}\\s*=\\s*([^\\r\\n]+)`, 'm');
-        const m = content.match(re);
-        if (m && m[1]) {
-          const val = m[1].trim().replace(/^['"]|['"]$/g, '');
-          if (val) return val;
-        }
-      }
-    }
-  } catch (_) {
-    // ignore readonly fs errors
-  }
-  return '';
-}
-
-async function verifyFirebaseIdToken(idToken, fetchImpl = fetch) {
-  if (!idToken) return null;
-  const apiKey = readEnvVar('FIREBASE_WEB_API_KEY') || DEFAULT_FIREBASE_WEB_API_KEY;
-  const url = `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetchImpl(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idToken }),
-  });
-  if (!resp.ok) return null;
-  const data = await resp.json().catch(() => null);
-  const user = data && Array.isArray(data.users) ? data.users[0] : null;
-  if (!user || !user.email) return null;
-  return {
-    uid: user.localId || '',
-    email: user.email,
-    displayName: user.displayName || '',
-  };
+function readEnvVar(name, env = process.env) {
+  return sharedReadEnvVar(name, env);
 }
 
 function sanitizeContents(contents) {
@@ -303,12 +258,15 @@ async function callGemini({ apiKey, contents, contextPage, voiceMode, fetchImpl 
 
 function createHandler(deps = {}) {
   const fetchImpl = deps.fetchImpl || globalThis.fetch;
+  const env = deps.env || process.env;
 
   return async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    applyCors(req, res, {
+      methods: 'POST,OPTIONS',
+      allowHeaders: 'Content-Type, Authorization',
+      env
+    });
+    res.setHeader('Cache-Control', 'no-store');
 
     if (req.method === 'OPTIONS') {
       res.status(200).end();
@@ -319,18 +277,20 @@ function createHandler(deps = {}) {
       return;
     }
 
-    const authHeader = String(req.headers?.authorization || req.headers?.Authorization || '');
-    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    const authUser = await verifyFirebaseIdToken(idToken, fetchImpl);
-    if (!authUser) {
-      res.status(401).json({
-        error: 'UNAUTHORIZED',
-        message: 'Sessione Firebase mancante o scaduta. Effettua nuovamente il login.',
+    const authResult = await verifyStaffFromRequest(req, {
+      fetchImpl,
+      env,
+      requireEmailVerified: true
+    });
+    if (!authResult.ok) {
+      res.status(authResult.status).json({
+        error: authResult.error,
+        message: authResult.message,
       });
       return;
     }
 
-    const apiKey = (deps.geminiApiKey !== undefined ? deps.geminiApiKey : readEnvVar('GEMINI_API_KEY'));
+    const apiKey = (deps.geminiApiKey !== undefined ? deps.geminiApiKey : readEnvVar('GEMINI_API_KEY', env));
     if (!apiKey) {
       res.status(503).json({
         error: 'GEMINI_API_KEY_MISSING',
@@ -339,7 +299,13 @@ function createHandler(deps = {}) {
       return;
     }
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    let body = {};
+    try {
+      body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    } catch (_) {
+      res.status(400).json({ error: 'INVALID_JSON', message: 'Formato richiesta JSON non valido.' });
+      return;
+    }
     const contents = Array.isArray(body.contents) ? body.contents : [];
     const contextPage = String(body.contextPage || '').slice(0, 80);
     const voiceMode = Boolean(body.voiceMode);
@@ -405,7 +371,6 @@ function createHandler(deps = {}) {
       res.status(code).json({
         error: 'AI_UPSTREAM_ERROR',
         upstreamStatus: upstreamStatus || undefined,
-        detail: shortDetail || undefined,
         message: code === 429
           ? 'Quota temporanea Gemini raggiunta, riprova tra qualche secondo.'
           : `Errore nella comunicazione con il servizio IA${upstreamStatus ? ` (HTTP ${upstreamStatus})` : ''}.`,

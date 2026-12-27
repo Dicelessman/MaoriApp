@@ -49,7 +49,7 @@ export function initMaoriAiChat({ DATA, UI }) {
     voiceMode: false,
     messages: [], // { role: 'user'|'assistant', text, actions?, disambiguations?, isError? }
     geminiContents: [], // storia tecnica per /api/ai-chat
-    pendingDisambigContext: null, // { toolName, baseArgs }
+    pendingDisambigContext: null, // deprecated placeholder removed
   };
 
   function loadSession() {
@@ -181,7 +181,12 @@ export function initMaoriAiChat({ DATA, UI }) {
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      const msg = data.message || `Errore server (${resp.status})`;
+      const defaultMsg = resp.status === 401
+        ? 'Sessione scaduta: effettua nuovamente il login.'
+        : (resp.status === 403
+          ? 'Accesso negato: funzione riservata allo staff autorizzato.'
+          : `Errore server (${resp.status})`);
+      const msg = data.message || defaultMsg;
       throw new Error(data.detail ? `${msg} — ${data.detail}` : msg);
     }
     return data;
@@ -251,7 +256,7 @@ export function initMaoriAiChat({ DATA, UI }) {
 
       state.messages.push({
         role: 'assistant',
-        text: finalReply || 'Operazione completata.',
+        text: finalReply || (executedActions.length > 0 ? 'Azioni eseguite. Vedi riepilogo qui sopra.' : 'Operazione completata.'),
         actions: executedActions,
         disambiguations,
       });

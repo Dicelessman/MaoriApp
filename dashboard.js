@@ -223,7 +223,7 @@ UI.renderDashboardCharts = function () {
   const commonOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    layout: { padding: { top: 8, right: 12, bottom: 8, left: 12 } },
+    layout: { padding: { top: 12, right: 48, bottom: 8, left: 12 } },
     plugins: {
       legend: { display: false },
       datalabels: {

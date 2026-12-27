@@ -60,6 +60,13 @@ export const DATA = {
         this.adapter = new LocalAdapter();
         this.cache.invalidate();
     },
+    _normalizeLoadedData(data) {
+        if (data && Array.isArray(data.scouts)) {
+            data.allScouts = [...data.scouts]; // Keep a copy of all scouts
+            data.scouts = data.scouts.filter(s => !s.archived);
+        }
+        return data;
+    },
     async loadAll(forceRefresh = false) {
         const cacheKey = 'loadAll';
         if (this.adapter instanceof LocalAdapter) {
@@ -80,7 +87,7 @@ export const DATA = {
                 }
                 catch { }
                 this.adapter.loadAll().then(fresh => {
-                    this.cache.set(cacheKey, fresh);
+                    this.cache.set(cacheKey, this._normalizeLoadedData(fresh));
                     try {
                         console.info('[Cache] loadAll REVALIDATED');
                     }
@@ -95,13 +102,7 @@ export const DATA = {
             console.info('[Cache] loadAll MISS, fetching from Firestore...');
         }
         catch { }
-        const data = await this.adapter.loadAll();
-
-        // Filter out archived scouts from the main list
-        if (data.scouts) {
-            data.allScouts = [...data.scouts]; // Keep a copy of all scouts
-            data.scouts = data.scouts.filter(s => !s.archived);
-        }
+        const data = this._normalizeLoadedData(await this.adapter.loadAll());
 
         this.cache.set(cacheKey, data);
         return data;

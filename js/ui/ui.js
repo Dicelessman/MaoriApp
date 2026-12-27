@@ -252,37 +252,41 @@ export const UI = {
             }
         }
 
-        const pobStr = d.anag_pob || '-';
-        const cfStr = d.anag_cf ? d.anag_cf.toUpperCase() : '-';
-        const indirizzoStr = d.anag_indirizzo || '-';
+        const pobStr = escapeHtml(d.anag_pob || '-');
+        const cfStr = escapeHtml(d.anag_cf ? String(d.anag_cf).toUpperCase() : '-');
+        const indirizzoStr = escapeHtml(d.anag_indirizzo || '-');
 
-        const g1Nome = d.ct_g1_nome || 'Genitore 1';
-        const g1Rel = d.ct_g1_rel ? ` (${d.ct_g1_rel})` : '';
-        const g1Tel = d.ct_g1_tel || d.anag_telefono || 'Non specificato';
+        const g1Nome = escapeHtml(d.ct_g1_nome || 'Genitore 1');
+        const g1Rel = d.ct_g1_rel ? ` (${escapeHtml(d.ct_g1_rel)})` : '';
+        const g1Tel = escapeHtml(d.ct_g1_tel || d.anag_telefono || 'Non specificato');
 
-        const g2Nome = d.ct_g2_nome || 'Genitore 2';
-        const g2Rel = d.ct_g2_rel ? ` (${d.ct_g2_rel})` : '';
-        const g2Tel = d.ct_g2_tel || '-';
+        const g2Nome = escapeHtml(d.ct_g2_nome || 'Genitore 2');
+        const g2Rel = d.ct_g2_rel ? ` (${escapeHtml(d.ct_g2_rel)})` : '';
+        const g2Tel = escapeHtml(d.ct_g2_tel || '-');
 
-        const medNome = d.ct_med_nome || '-';
-        const medTel = d.ct_med_tel || '-';
+        const medNome = escapeHtml(d.ct_med_nome || '-');
+        const medTel = escapeHtml(d.ct_med_tel || '-');
 
-        const gruppoSangue = d.san_gruppo || 'N.D.';
-        const intolleranze = (d.san_intolleranze || '').trim();
-        const allergie = (d.san_allergie || '').trim();
-        const farmaci = (d.san_farmaci || '').trim();
-        const vaccinazioni = (d.san_vaccinazioni || '').trim();
-        const certScadenza = d.san_cert_scadenza ? toJsDate(d.san_cert_scadenza).toLocaleDateString('it-IT') : 'Non specificata';
-        const certNote = (d.san_cert || '').trim();
-        const altro = (d.san_altro || '').trim();
+        const gruppoSangue = escapeHtml(d.san_gruppo || 'N.D.');
+        const intolleranze = escapeHtml(String(d.san_intolleranze || '').trim());
+        const allergie = escapeHtml(String(d.san_allergie || '').trim());
+        const farmaci = escapeHtml(String(d.san_farmaci || '').trim());
+        const vaccinazioni = escapeHtml(String(d.san_vaccinazioni || '').trim());
+        const certDateObj = d.san_cert_scadenza ? toJsDate(d.san_cert_scadenza) : null;
+        const certScadenza = (certDateObj && !isNaN(certDateObj.getTime())) ? certDateObj.toLocaleDateString('it-IT') : 'Non specificata';
+        const certNote = escapeHtml(String(d.san_cert || '').trim());
+        const altro = escapeHtml(String(d.san_altro || '').trim());
 
         const medStatus = getScoutMedicalStatus(d);
-        const certStatusLabel = medStatus ? medStatus.statusLabel : (d.san_cert_scadenza ? 'Registrato' : 'Mancante');
+        const certStatusLabel = escapeHtml(medStatus ? medStatus.statusLabel : (d.san_cert_scadenza ? 'Registrato' : 'Mancante'));
         const certColor = medStatus && medStatus.color === 'green' ? '#16a34a' : (medStatus && medStatus.color === 'yellow' ? '#d97706' : '#dc2626');
 
         const privacyOk = !!d.doc_priv;
         const schedaFirmataOk = !!d.doc_san;
-        const currentYear = getCurrentScoutYear();
+        const currentYear = escapeHtml(getCurrentScoutYear());
+        const safeNomeCompleto = escapeHtml(nomeCompleto);
+        const safePattuglia = escapeHtml(pattuglia);
+        const safeRuolo = escapeHtml(ruolo);
 
         return `
             <div class="medical-sheet-page" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 820px; margin: 0 auto; padding: 18px 22px; color: #111827; background: #ffffff; box-sizing: border-box; line-height: 1.35; font-size: 12px;">
@@ -309,10 +313,10 @@ export const UI = {
                 <div>
                   <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: #6b7280;">Esploratore / Guida</div>
                   <div style="font-size: 18px; font-weight: 900; color: #111827; text-transform: uppercase;">
-                    ${nomeCompleto}
+                    ${safeNomeCompleto}
                   </div>
                   <div style="margin-top: 4px; font-size: 11px; color: #374151;">
-                    <strong>Nato il:</strong> ${dobStr}${etaStr} &nbsp;•&nbsp; <strong>A:</strong> ${pobStr}
+                    <strong>Nato il:</strong> ${escapeHtml(dobStr)}${escapeHtml(etaStr)} &nbsp;•&nbsp; <strong>A:</strong> ${pobStr}
                   </div>
                   <div style="font-size: 11px; color: #374151; margin-top: 2px;">
                     <strong>C.F.:</strong> <span style="font-family: monospace; font-weight: bold;">${cfStr}</span> &nbsp;•&nbsp; <strong>Residenza:</strong> ${indirizzoStr}
@@ -322,10 +326,10 @@ export const UI = {
                 <div style="text-align: right; border-left: 1.5px solid #e5e7eb; padding-left: 12px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end;">
                   <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: #6b7280;">Pattuglia & Ruolo</div>
                   <div style="font-size: 16px; font-weight: 800; color: #15803d;">
-                    Ptg. ${pattuglia}
+                    Ptg. ${safePattuglia}
                   </div>
                   <span style="display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 700; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 4px;">
-                    ${ruolo}
+                    ${safeRuolo}
                   </span>
                 </div>
               </div>
@@ -368,7 +372,7 @@ export const UI = {
                 </div>
 
                 <div style="border: 1.5px solid ${allergie ? '#ef4444' : '#e5e7eb'}; background: ${allergie ? '#fef2f2' : '#ffffff'}; border-radius: 8px; padding: 8px 12px;">
-                  <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${allergie ? '#b91c1c' : '#4b5563'}; display: flex; items-center; justify-content: space-between;">
+                  <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${allergie ? '#b91c1c' : '#4b5563'}; display: flex; align-items: center; justify-content: space-between;">
                     <span>⚠️ Allergie (Farmaci/Cibo/Insetti)</span>
                     ${allergie ? '<span style="color:#dc2626; font-weight:900;">ATTENZIONE</span>' : ''}
                   </div>
@@ -378,7 +382,7 @@ export const UI = {
                 </div>
 
                 <div style="border: 1.5px solid ${intolleranze ? '#f59e0b' : '#e5e7eb'}; background: ${intolleranze ? '#fffbeb' : '#ffffff'}; border-radius: 8px; padding: 8px 12px;">
-                  <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${intolleranze ? '#b45309' : '#4b5563'}; display: flex; items-center; justify-content: space-between;">
+                  <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${intolleranze ? '#b45309' : '#4b5563'}; display: flex; align-items: center; justify-content: space-between;">
                     <span>🍽️ Intolleranze & Dieta</span>
                     ${intolleranze ? '<span style="color:#d97706; font-weight:800;">DIETA SPECIFICA</span>' : ''}
                   </div>
@@ -501,7 +505,7 @@ export const UI = {
                 return;
             }
             const html = this.generateScoutMedicalSheetHtml(scout);
-            this._printHtmlInArea(html, `Scheda Sanitaria - ${scout.nome || ''} ${scout.cognome || ''}`);
+            await this._printHtmlInArea(html, `Scheda Sanitaria - ${scout.nome || ''} ${scout.cognome || ''}`);
         } catch (e) {
             console.error('Errore stampa scheda medica:', e);
             this.showToast('Errore stampa: ' + e.message, { type: 'error', duration: 4000 });
@@ -537,7 +541,7 @@ export const UI = {
                 return card;
             });
 
-            this._printHtmlInArea(htmlParts.join('\n'), title);
+            await this._printHtmlInArea(htmlParts.join('\n'), title);
         } catch (e) {
             console.error('Errore stampa cartellina sanitaria:', e);
             this.showToast('Errore stampa cartellina: ' + e.message, { type: 'error', duration: 4000 });
@@ -622,7 +626,7 @@ export const UI = {
 
             const html = (this.generateScoutSentieroHtml || generateScoutSentieroHtml)(scout, this.challengesData, this.specialitaListData);
             if (typeof this.hideLoadingOverlay === 'function') this.hideLoadingOverlay();
-            this._printHtmlInArea(html, `Il Sentiero di ${scout.nome || ''}`);
+            await this._printHtmlInArea(html, `Il Sentiero di ${scout.nome || ''}`);
         } catch (e) {
             if (typeof this.hideLoadingOverlay === 'function') this.hideLoadingOverlay();
             console.error('Errore stampa singola:', e);
@@ -667,7 +671,7 @@ export const UI = {
             }
 
             if (typeof this.hideLoadingOverlay === 'function') this.hideLoadingOverlay();
-            this._printHtmlInArea(htmlParts.join('\n'), title || 'Schede Sentiero Reparto');
+            await this._printHtmlInArea(htmlParts.join('\n'), title || 'Schede Sentiero Reparto');
         } catch (e) {
             if (typeof this.hideLoadingOverlay === 'function') this.hideLoadingOverlay();
             console.error('Errore stampa batch sentiero:', e);
@@ -744,17 +748,10 @@ export const UI = {
         if (!container) {
             container = document.createElement('div');
             container.id = 'toast-container';
-            container.style.position = 'fixed';
-            container.style.right = '1rem';
-            container.style.bottom = '1rem';
-            container.style.zIndex = '2000';
-            container.style.display = 'flex';
-            container.style.flexDirection = 'column';
-            container.style.gap = '.5rem';
-            container.style.pointerEvents = 'none';
+            // Positioning handled by style.css (#toast-container) so mobile lifts above #stitchBottomNav
             document.body.appendChild(container);
         }
-        const bg = type === 'error' ? '#dc2626' : (type === 'info' ? '#374151' : (type === 'warning' ? '#eab308' : '#16a34a'));
+        const bg = type === 'error' ? '#dc2626' : (type === 'info' ? '#374151' : (type === 'warning' ? '#b45309' : '#15803d'));
         // Icone SVG
         const icons = {
             success: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.7071 5.29289C17.0976 5.68342 17.0976 6.31658 16.7071 6.70711L8.70711 14.7071C8.31658 15.0976 7.68342 15.0976 7.29289 14.7071L3.29289 10.7071C2.90237 10.3166 2.90237 9.68342 3.29289 9.29289C3.68342 8.90237 4.31658 8.90237 4.70711 9.29289L8 12.5858L15.2929 5.29289C15.6834 4.90237 16.3166 4.90237 16.7071 5.29289Z" fill="currentColor"/></svg>',
@@ -780,7 +777,7 @@ export const UI = {
       <span style="display: flex; align-items: center; flex-shrink: 0;">
         ${icons[type] || icons.success}
       </span>
-      <span style="flex: 1;">${message}</span>
+      <span style="flex: 1;">${escapeHtml(String(message ?? ''))}</span>
     `;
         container.appendChild(toast);
         requestAnimationFrame(() => {
@@ -830,7 +827,7 @@ export const UI = {
         color: white;
         font-size: 1rem;
         font-weight: 500;
-      ">${message}</div>
+      ">${escapeHtml(String(message ?? ''))}</div>
     `;
         if (!document.getElementById('loading-spinner-style')) {
             const style = document.createElement('style');
@@ -864,7 +861,7 @@ export const UI = {
             border-radius: 50%;
             animation: spin 0.6s linear infinite;
           "></span>
-          ${button._originalText}
+          ${escapeHtml(String(button._originalText ?? ''))}
         </span>
       `;
         }
@@ -965,7 +962,6 @@ export const UI = {
             this.setupTheme();
             DATA.useFirestore();
             console.log('UI.init: Initializing...');
-            this.runConnectivityProbe();
             await this.loadSharedComponents();
             try {
                 const links = ['presenze.html', 'storico-presenze.html', 'dashboard.html', 'calendario.html', 'esploratori.html', 'staff.html', 'preventivo.html', 'scadenze.html', 'scorte.html', 'menu.html'];
@@ -1001,8 +997,12 @@ export const UI = {
                     }
                     const logoutBtn = this.qs('#logoutButton');
                     if (logoutBtn)
-                        logoutBtn.style.display = 'block';
+                        logoutBtn.style.display = 'flex';
                     this.closeModal('loginModal');
+                    this.setupInAppNotifications();
+                    if (this._registering) {
+                        return;
+                    }
                     this.showLoadingOverlay('Caricamento dati...');
                     try {
                         this.state = await DATA.loadAll();
@@ -1033,32 +1033,26 @@ export const UI = {
                             this.applyRoleBasedUI();
                             scheduleReminders();
                         } else if (role === 'CR' || role === 'VCR') {
-                            // CR e VCR: modifiche già abilitate immediatamente, auto-seleziona il proprio ID staff
+                            // CR e VCR: modifiche già abilitate immediatamente, auto-seleziona il proprio ID staff (selectStaff chiama già applyRoleBasedUI + renderCurrentPage)
                             const staffId = roleInfo.record?.id || (this.state.staff?.[0]?.id) || 'cr_admin';
                             this.selectStaff(staffId);
-                            if (typeof this.renderCurrentPage === 'function') {
-                                this.renderCurrentPage();
-                            }
-                            this.applyRoleBasedUI();
                             scheduleReminders();
                         } else if (role === 'SiSR' || role === 'RiS') {
                             // SiSR e RiS: NON mostrare staffSelectionModal
                             if (roleInfo.record && roleInfo.record.id) {
                                 this.selectStaff(roleInfo.record.id);
+                            } else {
+                                if (typeof this.renderCurrentPage === 'function') {
+                                    this.renderCurrentPage();
+                                }
+                                this.applyRoleBasedUI();
                             }
-                            if (typeof this.renderCurrentPage === 'function') {
-                                this.renderCurrentPage();
-                            }
-                            this.applyRoleBasedUI();
                             scheduleReminders();
                         } else {
                             // Ruolo non riconosciuto: utente autenticato ma non ancora approvato
-                            // Per sicurezza, mostra messaggio e fa logout
                             console.warn('[RBAC] Utente loggato senza ruolo riconosciuto — logout forzato', user.email);
                             this.showToast('Accesso non ancora approvato. Contatta un Capo Reparto.', { type: 'warning', duration: 6000 });
-                            setTimeout(async () => {
-                                try { await signOut(DATA.adapter.auth); } catch(e) {}
-                            }, 3000);
+                            this._scheduleUnauthorizedSignOut();
                         }
                     }
                     finally {
@@ -1095,18 +1089,34 @@ export const UI = {
             this._initializing = false;
         }
     },
+    _scheduleUnauthorizedSignOut() {
+        if (this._unauthSignOutTimer) return;
+        this._unauthSignOutTimer = setTimeout(async () => {
+            this._unauthSignOutTimer = null;
+            try { await signOut(DATA.adapter.auth); } catch (e) {}
+        }, 2500);
+    },
     async loadSharedComponents() {
         try {
             const headerResponse = await fetch('shared.html');
+            if (!headerResponse.ok) {
+                throw new Error(`Impossibile caricare shared.html (HTTP ${headerResponse.status})`);
+            }
             const headerHtml = await headerResponse.text();
             const sharedHeader = this.qs('#shared-header');
             if (sharedHeader)
                 sharedHeader.innerHTML = headerHtml;
             const modalsResponse = await fetch('modals.html');
+            if (!modalsResponse.ok) {
+                throw new Error(`Impossibile caricare modals.html (HTTP ${modalsResponse.status})`);
+            }
             const modalsHtml = await modalsResponse.text();
             const sharedModals = this.qs('#shared-modals');
             if (sharedModals)
                 sharedModals.innerHTML = modalsHtml;
+            // Sincronizza subito tema, icona SVG e listener del toggle dopo l'iniezione di shared.html
+            this.bindThemeToggle();
+            this.syncThemeIcon(this.getCurrentTheme());
             // Aggiorna il titolo dell'header con il nome dell'unità personalizzato
             this.updateUnitName();
             // Inizializza la sidebar
@@ -1236,18 +1246,18 @@ export const UI = {
             'menu.html': 'Menù & Cambusa',
             'gara.html': 'Gara di Reparto',
             'scout2.html': 'Scheda Esploratore',
+            'attivita.html': 'Dettaglio Attività',
             'liste.html': 'Progressione Verticale e Orizzontale',
             'archivio.html': 'Archivio Storico'
         };
+        const pageLabel = this.qs('#current-page-label');
+        if (pageLabel && labels[normalizedPage]) {
+            pageLabel.textContent = labels[normalizedPage];
+        }
         navItems.forEach(item => {
             const href = item.getAttribute('href');
             if (href === normalizedPage) {
                 item.classList.add('active');
-                // Aggiorna etichetta pagina nell'header
-                const pageLabel = this.qs('#current-page-label');
-                if (pageLabel && labels[normalizedPage]) {
-                    pageLabel.textContent = labels[normalizedPage];
-                }
             }
             else {
                 item.classList.remove('active');
@@ -1368,6 +1378,10 @@ export const UI = {
             demoLoginBtn._bound = true;
             demoLoginBtn.addEventListener('click', async (e) => {
                 e.preventDefault();
+                const sidebar = this.qs('#mainSidebar');
+                if (sidebar) sidebar.style.display = '';
+                const logoutBtn = this.qs('#logoutButton');
+                if (logoutBtn) logoutBtn.style.display = 'flex';
                 this.closeModal('loginModal');
                 this.currentUser = { email: 'demo@scoutmaori.it', uid: 'demo_user', displayName: 'Staff Demo' };
                 DATA.useLocal();
@@ -1378,10 +1392,13 @@ export const UI = {
                     const staffMatch = (this.state.staff || [])[0];
                     if (staffMatch) {
                         this.selectStaff(staffMatch.id);
+                    } else {
+                        this.applyRoleBasedUI();
+                        if (typeof this.renderCurrentPage === 'function') {
+                            this.renderCurrentPage();
+                        }
                     }
-                    if (typeof this.renderCurrentPage === 'function') {
-                        this.renderCurrentPage();
-                    }
+                    this.setupInAppNotifications();
                     this.showToast('Accesso effettuato in modalità Demo Locale', { type: 'success' });
                 } finally {
                     this.hideLoadingOverlay();
@@ -1429,6 +1446,7 @@ export const UI = {
                 const submitBtn = registerForm.querySelector('button[type="submit"]');
                 const originalText = submitBtn?.textContent;
                 this.setButtonLoading(submitBtn, true, originalText);
+                this._registering = true;
                 try {
                     // 1. Crea l'utente Firebase Auth (se auth è disponibile)
                     let uid = null;
@@ -1471,6 +1489,7 @@ export const UI = {
                     if (errorEl) errorEl.textContent = msg;
                     this.showToast(msg, { type: 'error' });
                 } finally {
+                    this._registering = false;
                     this.setButtonLoading(submitBtn, false, originalText);
                 }
             });
@@ -1478,12 +1497,6 @@ export const UI = {
         this.setupModalEventListeners();
         if (this.currentUser?.uid) {
             this.setupInAppNotifications();
-        }
-        if (this.qs('#markAllReadBtn')) {
-            this.qs('#markAllReadBtn').addEventListener('click', async (e) => {
-                e.stopPropagation();
-                await this.markAllNotificationsAsRead();
-            });
         }
     },
     showModal(id) {
@@ -1627,7 +1640,7 @@ export const UI = {
                 const nome = this.qs('#editStaffNome').value.trim();
                 const cognome = this.qs('#editStaffCognome').value.trim();
                 const email = this.qs('#editStaffEmail').value.trim().toLowerCase();
-                const ruolo = this.qs('#editStaffRuolo')?.value || 'CR';
+                const ruolo = this.qs('#editStaffRuolo')?.value || 'SiSR';
                 if (this.checkDuplicateStaffEmail(email, id)) {
                     this.showToast('Email già in uso.', { type: 'error' });
                     return;
@@ -1793,36 +1806,63 @@ export const UI = {
             const saved = localStorage.getItem('app-theme');
             if (saved === THEME.DARK || saved === THEME.LIGHT)
                 return saved;
+            if (saved === 'auto' || saved === 'system')
+                return this.getSystemTheme();
+            const rawPrefs = localStorage.getItem('app-preferences');
+            if (rawPrefs) {
+                const prefs = JSON.parse(rawPrefs);
+                if (prefs?.theme === THEME.DARK || prefs?.theme === THEME.LIGHT)
+                    return prefs.theme;
+            }
         }
         catch (e) { }
         return this.getSystemTheme();
     },
+    syncThemeIcon(theme) {
+        const resolved = (theme === 'auto' || theme === 'system') ? this.getSystemTheme() : theme;
+        const toggle = this.qs('#themeToggle');
+        if (!toggle) return;
+        const sun = toggle.querySelector('#theme-icon-sun');
+        const moon = toggle.querySelector('#theme-icon-moon');
+        if (sun && moon) {
+            sun.classList.toggle('hidden', resolved !== THEME.DARK);
+            moon.classList.toggle('hidden', resolved === THEME.DARK);
+        } else {
+            const icon = toggle.querySelector('.theme-toggle-icon');
+            if (icon)
+                icon.textContent = resolved === THEME.DARK ? '☀️' : '🌙';
+        }
+    },
+    bindThemeToggle() {
+        const toggle = this.qs('#themeToggle');
+        if (toggle && !toggle._bound) {
+            toggle._bound = true;
+            toggle.addEventListener('click', () => this.toggleTheme());
+        }
+    },
     applyTheme(theme) {
-        if (theme === THEME.DARK) {
+        const resolved = (theme === 'auto' || theme === 'system') ? this.getSystemTheme() : theme;
+        if (resolved === THEME.DARK) {
             document.documentElement.setAttribute('data-theme', 'dark');
             document.documentElement.classList.add('dark');
         } else {
             document.documentElement.setAttribute('data-theme', 'light');
             document.documentElement.classList.remove('dark');
         }
-        setTimeout(() => {
-            const toggle = this.qs('#themeToggle');
-            if (toggle) {
-                const sun = toggle.querySelector('#theme-icon-sun');
-                const moon = toggle.querySelector('#theme-icon-moon');
-                if (sun && moon) {
-                    sun.classList.toggle('hidden', theme !== THEME.DARK);
-                    moon.classList.toggle('hidden', theme === THEME.DARK);
-                } else {
-                    const icon = toggle.querySelector('.theme-toggle-icon');
-                    if (icon)
-                        icon.textContent = theme === THEME.DARK ? '☀️' : '🌙';
-                }
-            }
-        }, 50);
+        this.syncThemeIcon(resolved);
     },
     saveTheme(theme) {
-        localStorage.setItem('app-theme', theme);
+        if (theme === 'auto' || theme === 'system') {
+            localStorage.removeItem('app-theme');
+        } else {
+            localStorage.setItem('app-theme', theme);
+        }
+        try {
+            const raw = localStorage.getItem('app-preferences');
+            const prefs = raw ? JSON.parse(raw) : {};
+            prefs.theme = theme;
+            localStorage.setItem('app-preferences', JSON.stringify(prefs));
+        } catch (e) {}
     },
     toggleTheme() {
         const current = this.getCurrentTheme();
@@ -1833,18 +1873,15 @@ export const UI = {
     setupTheme() {
         const theme = this.getCurrentTheme();
         this.applyTheme(theme);
-        if (window.matchMedia && !localStorage.getItem('app-theme')) {
+        if (window.matchMedia && !this._systemThemeListenerBound) {
+            this._systemThemeListenerBound = true;
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-                this.applyTheme(e.matches ? 'dark' : 'light');
+                if (!localStorage.getItem('app-theme')) {
+                    this.applyTheme(e.matches ? 'dark' : 'light');
+                }
             });
         }
-        setTimeout(() => {
-            const toggle = this.qs('#themeToggle');
-            if (toggle && !toggle._bound) {
-                toggle._bound = true;
-                toggle.addEventListener('click', () => this.toggleTheme());
-            }
-        }, 200);
+        this.bindThemeToggle();
     },
     loadUserPreferences() {
         try {
@@ -2028,9 +2065,14 @@ export const UI = {
     async triggerRemoteFcmPush(payload = {}) {
         if (typeof fetch !== 'function') return null;
         try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (this.currentUser && typeof this.currentUser.getIdToken === 'function') {
+                const token = await this.currentUser.getIdToken().catch(() => null);
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+            }
             const res = await fetch('/api/cron-deadlines', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify(payload || {})
             });
             if (!res || !res.ok) return null;
@@ -2478,8 +2520,16 @@ export const UI = {
     },
     async handleNotificationClick(id, url) {
         await this.markNotificationAsRead(id);
-        if (url && url !== '#' && !window.location.pathname.endsWith(url)) {
-            window.location.href = url;
+        const rawUrl = String(url || '').trim();
+        if (!rawUrl || rawUrl === '#') return;
+        const isSafeRelative = rawUrl.startsWith('/') && !rawUrl.startsWith('//') || /^[a-z0-9_-]+\.html(\?.*)?$/i.test(rawUrl);
+        let isSameOrigin = false;
+        try {
+            const parsed = new URL(rawUrl, window.location.origin);
+            isSameOrigin = parsed.origin === window.location.origin && (parsed.protocol === 'https:' || parsed.protocol === 'http:');
+        } catch { }
+        if ((isSafeRelative || isSameOrigin) && !window.location.pathname.endsWith(rawUrl)) {
+            window.location.href = rawUrl;
         }
     },
     async renderNotificationsList() {
@@ -2505,18 +2555,29 @@ export const UI = {
         };
 
         container.innerHTML = notes.map(n => `
-        <div class="p-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors ${!n.read ? 'bg-blue-50/70 dark:bg-blue-900/20 font-medium' : ''}" onclick="UI.handleNotificationClick('${n.id}', '${n.url || ''}')">
+        <div class="p-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors ${!n.read ? 'bg-blue-50/70 dark:bg-blue-900/20 font-medium' : ''}" data-notif-id="${this.escapeHtml(n.id)}" data-notif-url="${this.escapeHtml(n.url || '')}">
             <div class="flex items-start gap-2">
                 <span class="text-base flex-shrink-0">${getIcon(n.type)}</span>
                 <div class="flex-1 min-w-0">
                     <p class="text-xs text-gray-800 dark:text-gray-200 leading-snug">${this.escapeHtml(n.title)}</p>
                     <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-snug">${this.escapeHtml(n.body)}</p>
-                    <span class="text-[9px] text-gray-400 mt-1 block">${this.formatTimeAgo ? this.formatTimeAgo(n.createdAt) : ''}</span>
+                    <span class="text-[9px] text-gray-500 mt-1 block">${this.formatTimeAgo ? this.formatTimeAgo(n.createdAt) : ''}</span>
                 </div>
                 ${!n.read ? '<span class="w-2 h-2 rounded-full bg-blue-600 mt-1 flex-shrink-0"></span>' : ''}
             </div>
         </div>
     `).join('');
+        if (!container._notifClickBound) {
+            container._notifClickBound = true;
+            container.addEventListener('click', (e) => {
+                const row = e.target?.closest?.('[data-notif-id]');
+                if (!row) return;
+                this.handleNotificationClick(
+                    row.getAttribute('data-notif-id'),
+                    row.getAttribute('data-notif-url') || ''
+                );
+            });
+        }
     },
     async markNotificationAsRead(id) {
         if (!this.currentUser?.uid || !id) return;
@@ -2538,16 +2599,38 @@ export const UI = {
             return;
         const bell = this.qs('#notificationsBell');
         const drop = this.qs('#notificationsDropdown');
-        if (bell && drop) {
+        const markAllBtn = this.qs('#markAllReadBtn');
+        if (bell && drop && !bell._notifBound) {
+            bell._notifBound = true;
+            bell.setAttribute('aria-expanded', drop.classList.contains('hidden') ? 'false' : 'true');
             bell.addEventListener('click', e => {
                 e.stopPropagation();
-                drop.style.display = drop.style.display === 'none' ? 'block' : 'none';
-                if (drop.style.display === 'block')
+                const willOpen = drop.classList.contains('hidden');
+                drop.classList.toggle('hidden', !willOpen);
+                drop.style.display = '';
+                bell.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                if (willOpen) {
                     this.renderNotificationsList();
+                }
             });
+        }
+        if (!this._notifDocClickBound) {
+            this._notifDocClickBound = true;
             document.addEventListener('click', e => {
-                if (!bell.contains(e.target) && !drop.contains(e.target))
-                    drop.style.display = 'none';
+                const b = this.qs('#notificationsBell');
+                const d = this.qs('#notificationsDropdown');
+                if (b && d && !d.classList.contains('hidden') && !b.contains(e.target) && !d.contains(e.target)) {
+                    d.classList.add('hidden');
+                    d.style.display = '';
+                    b.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+        if (markAllBtn && !markAllBtn._notifBound) {
+            markAllBtn._notifBound = true;
+            markAllBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                await this.markAllNotificationsAsRead();
             });
         }
         this.updateNotificationsBadge();
@@ -2570,8 +2653,15 @@ export const UI = {
     getDedupedPresences() { return Array.from(this.presenceIndex?.values() || []); },
     countPresencesForScout(id) { return (this.state.presences || []).filter(p => p.esploratoreId === id).length; },
     countPresencesForActivity(id) { return (this.state.presences || []).filter(p => p.attivitaId === id).length; },
-    checkDuplicateScout(n, c, xId) { return (this.state.scouts || []).some(s => s.id !== xId && s.nome.toLowerCase() === n.toLowerCase() && s.cognome.toLowerCase() === c.toLowerCase()); },
-    checkDuplicateStaffEmail(e, xId) { return (this.state.staff || []).some(s => s.id !== xId && s.email.toLowerCase() === e.toLowerCase()); },
+    checkDuplicateScout(n, c, xId) {
+        const nl = String(n || '').toLowerCase();
+        const cl = String(c || '').toLowerCase();
+        return (this.state?.scouts || []).some(s => s.id !== xId && String(s.nome || '').toLowerCase() === nl && String(s.cognome || '').toLowerCase() === cl);
+    },
+    checkDuplicateStaffEmail(e, xId) {
+        const el = String(e || '').toLowerCase();
+        return (this.state?.staff || []).some(s => s.id !== xId && String(s.email || '').toLowerCase() === el);
+    },
     setupInstallPrompt() {
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
@@ -2642,7 +2732,10 @@ export const UI = {
         if (suggestions) suggestions.classList.remove('hidden');
         if (results) results.classList.add('hidden');
         if (empty) empty.classList.add('hidden');
-        // Listener: chiudi cliccando overlay
+        // Listener: chiudi cliccando overlay (rimuovi eventuale handler precedente)
+        if (cp._overlayHandler) {
+            cp.removeEventListener('click', cp._overlayHandler);
+        }
         cp._overlayHandler = (e) => {
             if (e.target === cp) this.closeCommandPalette();
         };
@@ -2830,14 +2923,14 @@ export const UI = {
         });
         let html = '';
         Object.entries(byCategory).forEach(([cat, items]) => {
-            html += `<div class="command-palette-section-label">${cat}</div>`;
+            html += `<div class="command-palette-section-label">${escapeHtml(cat)}</div>`;
             items.forEach(item => {
                 const highlightedText = this.cpHighlightMatch(item.text, query);
                 html += `
-                  <a class="command-palette-item" href="${item.href}" role="option">
-                    <span class="cp-item-icon">${item.icon}</span>
+                  <a class="command-palette-item" href="${escapeHtml(item.href)}" role="option">
+                    <span class="cp-item-icon">${escapeHtml(item.icon)}</span>
                     <span class="cp-item-text">${highlightedText}</span>
-                    <span class="cp-item-meta">${item.meta}</span>
+                    <span class="cp-item-meta">${escapeHtml(item.meta)}</span>
                   </a>`;
             });
         });
@@ -2851,10 +2944,11 @@ export const UI = {
      * @returns {string}
      */
     cpHighlightMatch(text, query) {
-        if (!query || !text) return text || '';
-        const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const re = new RegExp(`(${escaped})`, 'gi');
-        return text.replace(re, '<mark class="cp-highlight">$1</mark>');
+        const safeText = escapeHtml(String(text || ''));
+        if (!query || !safeText) return safeText;
+        const safeQuery = escapeHtml(String(query)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`(${safeQuery})`, 'gi');
+        return safeText.replace(re, '<mark class="cp-highlight">$1</mark>');
     },
 
     /**
@@ -3099,14 +3193,14 @@ export const UI = {
         const menu = document.createElement('div');
         menu.id = 'contextMenu';
         menu.style.cssText = `position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 9999; padding: 8px; min-width: 250px;`;
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        if (this.getCurrentTheme() === THEME.DARK) {
             menu.style.background = '#1f2937';
             menu.style.color = 'white';
         }
         actions.forEach(a => {
             const btn = document.createElement('button');
             btn.className = `w-full text-left px-4 py-3 flex items-center gap-3 rounded hover:bg-gray-100 dark:hover:bg-gray-700 ${a.danger ? 'text-red-500' : ''}`;
-            btn.innerHTML = `<span class="text-xl">${a.icon || ''}</span><span>${a.label}</span>`;
+            btn.innerHTML = `<span class="text-xl">${escapeHtml(a.icon || '')}</span><span>${escapeHtml(a.label || '')}</span>`;
             btn.onclick = (e) => {
                 e.stopPropagation();
                 menu.remove();
@@ -3152,32 +3246,15 @@ export const UI = {
     },
     logNetworkInfo() { },
     runConnectivityProbe() {
-        window.addEventListener('online', () => this.updateConnectionStatus(true));
-        window.addEventListener('offline', () => this.updateConnectionStatus(false));
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-            this.updateConnectionStatus(false);
-        }
+        // Delegated to setupOfflineDetection() to avoid duplicate listeners & DOM wipe on #connectionStatus
     },
     updateConnectionStatus(online) {
-        const s = this.qs('#connectionStatus');
-        if (s) {
-            s.textContent = online ? 'Online' : 'Offline';
-            s.className = online ? 'online' : 'offline';
+        this.updateConnectionIndicator(Boolean(online));
+        if (online) {
+            this._hideOfflineBanner();
+        } else {
+            this._showOfflineBanner();
         }
-        const banner = this.qs('#offlineBanner');
-        if (banner) {
-            if (online) {
-                banner.classList.add('hidden');
-            } else {
-                banner.classList.remove('hidden');
-            }
-        }
-        if (!online) {
-            this.showToast('Sei offline: modifiche registrate localmente, sincronizzazione automatica al ritorno online.', { type: 'warning', duration: 4000 });
-        } else if (this._wasOffline) {
-            this.syncOfflineData();
-        }
-        this._wasOffline = !online;
     },
     reportError(error, context = {}) {
         const errorInfo = {
@@ -3261,14 +3338,24 @@ export const UI = {
     renderCurrentPage() { },
     renderStaffSelectionList() {
         const c = this.qs('#staffListForSelection');
-        if (c)
-            c.innerHTML = (this.state.staff || []).map(s => `<button class="p-2 w-full text-left hover:bg-gray-100" onclick="UI.selectStaff('${s.id}')">${s.nome} ${s.cognome}</button>`).join('');
+        if (!c) return;
+        c.innerHTML = (this.state?.staff || []).map(s => `<button type="button" data-select-staff-id="${escapeHtml(s.id)}" class="p-2 w-full text-left hover:bg-gray-100">${escapeHtml(s.nome || '')} ${escapeHtml(s.cognome || '')}</button>`).join('');
+        if (!c._staffSelBound) {
+            c._staffSelBound = true;
+            c.addEventListener('click', (e) => {
+                const btn = e.target?.closest?.('[data-select-staff-id]');
+                if (btn) this.selectStaff(btn.getAttribute('data-select-staff-id'));
+            });
+        }
     },
     selectStaff(id) {
         this.selectedStaffId = id;
-        const m = this.state.staff.find(s => s.id === id);
+        const m = (this.state?.staff || []).find(s => s.id === id);
+        const fullName = m ? `${m.nome || ''} ${m.cognome || ''}`.trim() : 'Nessuno';
         if (this.qs('#selectedStaffName'))
-            this.qs('#selectedStaffName').textContent = m ? `${m.nome} ${m.cognome}` : 'Nessuno';
+            this.qs('#selectedStaffName').textContent = fullName;
+        if (this.qs('#sidebarStaffName'))
+            this.qs('#sidebarStaffName').textContent = fullName;
         this.closeModal('staffSelectionModal');
         // Applica RBAC dopo selezione staff
         this.applyRoleBasedUI();
@@ -3304,10 +3391,18 @@ export const UI = {
         const email = (this.currentUser.email || '').toLowerCase().trim();
         const uid = this.currentUser.uid || null;
 
+        // Modalità Demo locale esplicita (evita kickout come guest)
+        if (uid === 'demo_user' || email === 'demo@scoutmaori.it') {
+            const demoStaff = (this.state?.staff || []).find(s => s.id === this.selectedStaffId || s.uid === 'st1' || s.email === 'demo@scoutmaori.it')
+                || (this.state?.staff || [])[0]
+                || { id: 'st1', uid: 'st1', nome: 'Staff', cognome: 'Demo', email: 'demo@scoutmaori.it', ruolo: 'CR' };
+            return { type: 'staff', ruolo: 'CR', record: demoStaff };
+        }
+
         // Cerca PRIMA negli esploratori (scouts collection ha priorità assoluta)
         // Match per email O per uid
-        const scoutMatch = (this.state.scouts || []).find(
-            s => (s.anag_email || '').toLowerCase().trim() === email
+        const scoutMatch = (this.state?.scouts || []).find(
+            s => (email && (s.anag_email || '').toLowerCase().trim() === email)
                || (uid && s.uid && s.uid === uid)
         );
         if (scoutMatch) {
@@ -3315,7 +3410,7 @@ export const UI = {
         }
 
         // Cerca nello staff (per doc id == uid, email O campo uid)
-        const staffMatch = (this.state.staff || []).find(
+        const staffMatch = (this.state?.staff || []).find(
             s => (uid && s.id === uid)
                || (uid && s.uid && s.uid === uid)
                || (email && (s.email || '').toLowerCase().trim() === email)
@@ -3324,8 +3419,8 @@ export const UI = {
             const normalizedRuolo = this.normalizeRole(staffMatch.ruolo || '');
             // Se un record staff ha ruolo Esploratore (migrazione legacy), trattalo come esploratore
             if (normalizedRuolo === 'esploratore') {
-                const linkedScout = (this.state.scouts || []).find(
-                    s => (s.anag_email || '').toLowerCase().trim() === email
+                const linkedScout = (this.state?.scouts || []).find(
+                    s => (email && (s.anag_email || '').toLowerCase().trim() === email)
                        || (uid && s.uid && s.uid === uid)
                 ) || { id: staffMatch.id, nome: staffMatch.nome, cognome: staffMatch.cognome, anag_email: email, uid };
                 return { type: 'esploratore', ruolo: 'esploratore', record: linkedScout };
@@ -3339,8 +3434,8 @@ export const UI = {
         }
 
         // Cerca nelle richieste di accesso (es. utente appena registrato, in attesa o auto-approvato)
-        const accessReq = (this.state.accessRequests || []).find(
-            r => (r.email || '').toLowerCase().trim() === email
+        const accessReq = (this.state?.accessRequests || []).find(
+            r => (email && (r.email || '').toLowerCase().trim() === email)
                || (uid && r.uid && r.uid === uid)
         );
         if (accessReq) {
@@ -3406,13 +3501,13 @@ export const UI = {
             }
         }
 
-        // Aggiorna nome in header
+        // Aggiorna nome in header e nel drawer
         if (record) {
+            const nome = `${record.nome || ''} ${record.cognome || ''}`.trim() || (ruolo === 'esploratore' ? 'Esploratore' : 'Nessuno');
             const nameEl = this.qs('#selectedStaffName');
-            if (nameEl) {
-                const nome = `${record.nome || ''} ${record.cognome || ''}`.trim();
-                nameEl.textContent = nome || (ruolo === 'esploratore' ? 'Esploratore' : 'Nessuno');
-            }
+            if (nameEl) nameEl.textContent = nome;
+            const sidebarNameEl = this.qs('#sidebarStaffName');
+            if (sidebarNameEl) sidebarNameEl.textContent = nome;
         }
 
         // Se esploratore: redirige sempre alla propria scheda in sola lettura
@@ -3429,15 +3524,19 @@ export const UI = {
             if (sidebar) sidebar.style.display = 'none';
             if (type === 'guest') {
                 this.showToast('Accesso non autorizzato. Verrai disconnesso.', { type: 'error', duration: 4000 });
-                setTimeout(async () => { try { await signOut(DATA.adapter.auth); } catch(e) {} }, 2500);
+                this._scheduleUnauthorizedSignOut();
             } else {
                 this.showToast('Richiesta in attesa di approvazione. Contatta un Capo Reparto.', { type: 'warning', duration: 6000 });
             }
             return;
         }
 
-        // Filtra nav items in base al ruolo staff
+        // Filtra nav items in base al ruolo staff (ripristina anche visibilità sidebar se era nascosta)
         if (ruolo) {
+            const sidebar = this.qs('#mainSidebar');
+            if (sidebar) sidebar.style.display = '';
+            const sidebarToggle = this.qs('#sidebarToggle');
+            if (sidebarToggle) sidebarToggle.style.display = '';
             const navItems = document.querySelectorAll('[data-roles]');
             navItems.forEach(item => {
                 const allowedRoles = (item.dataset.roles || '').split(',').map(r => r.trim());
@@ -3516,7 +3615,7 @@ export const UI = {
         const backLinks = document.querySelectorAll('a[href="esploratori.html"], a[href="index.html"]');
         backLinks.forEach(el => el.style.display = 'none');
 
-        const targetUrl = scoutId ? `scout2.html?id=${scoutId}&readonly=1` : 'scout2.html?readonly=1';
+        const targetUrl = scoutId ? `scout2.html?id=${encodeURIComponent(scoutId)}&readonly=1` : 'scout2.html?readonly=1';
 
         if (page === 'scout2.html') {
             // Già sulla scheda: verifica che l'id nel URL sia quello corretto e readonly sia attivo
@@ -3712,6 +3811,10 @@ export const UI = {
     setupOfflineDetection() {
         this.updateConnectionIndicator(navigator.onLine);
         if (!navigator.onLine) this._showOfflineBanner();
+        else this._hideOfflineBanner();
+
+        if (this._offlineListenersBound) return;
+        this._offlineListenersBound = true;
 
         window.addEventListener('online', async () => {
             this._hideOfflineBanner();

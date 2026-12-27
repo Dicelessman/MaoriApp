@@ -121,8 +121,9 @@ describe('Vercel Cron Deadlines & FCM Push Endpoint (/api/cron-deadlines)', () =
   });
 
   describe('isAuthorizedRequest', () => {
-    it('gestisce autorizzazione con o senza CRON_SECRET', () => {
-      expect(isAuthorizedRequest({ method: 'GET', headers: {} }, {})).toBe(true);
+    it('gestisce autorizzazione con o senza CRON_SECRET (fail-closed)', () => {
+      expect(isAuthorizedRequest({ method: 'GET', headers: {} }, {})).toBe(false);
+      expect(isAuthorizedRequest({ method: 'POST', headers: {} }, { CRON_SECRET: 'segreto123' })).toBe(false);
       expect(isAuthorizedRequest({ method: 'GET', headers: {} }, { CRON_SECRET: 'segreto123' })).toBe(false);
       expect(isAuthorizedRequest({ method: 'GET', headers: { authorization: 'Bearer wrong' } }, { CRON_SECRET: 'segreto123' })).toBe(false);
       expect(isAuthorizedRequest({ method: 'GET', headers: { authorization: 'Bearer segreto123' } }, { CRON_SECRET: 'segreto123' })).toBe(true);
@@ -131,11 +132,11 @@ describe('Vercel Cron Deadlines & FCM Push Endpoint (/api/cron-deadlines)', () =
   });
 
   describe('HTTP Handler GET & POST', () => {
-    it('risponde unconfigured senza errore HTTP 500 se mancano le credenziali Service Account', async () => {
-      const req = { method: 'GET', headers: {} };
+    it('risponde unconfigured senza errore HTTP 500 se mancano le credenziali Service Account (con CRON_SECRET valido)', async () => {
+      const req = { method: 'GET', headers: { authorization: 'Bearer cron_ok' } };
       const res = createMockRes();
 
-      await cronHandler(req, res, { env: {} });
+      await cronHandler(req, res, { env: { CRON_SECRET: 'cron_ok' } });
 
       expect(res.statusCode).toBe(200);
       expect(res.body).toMatchObject({
@@ -297,6 +298,7 @@ describe('Vercel Cron Deadlines & FCM Push Endpoint (/api/cron-deadlines)', () =
       });
 
       const env = {
+        CRON_SECRET: 'cron_post_secret',
         FIREBASE_PROJECT_ID: 'presenziariomaori',
         FIREBASE_CLIENT_EMAIL: 'bot@presenziariomaori.iam.gserviceaccount.com',
         FIREBASE_PRIVATE_KEY: testPrivateKeyPem
@@ -304,7 +306,7 @@ describe('Vercel Cron Deadlines & FCM Push Endpoint (/api/cron-deadlines)', () =
 
       const req = {
         method: 'POST',
-        headers: {},
+        headers: { authorization: 'Bearer cron_post_secret' },
         body: {
           action: 'send_single',
           item: {

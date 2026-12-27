@@ -32,7 +32,12 @@ Thumbs.db
 # Backup Firestore e chiavi service account (mai committare!)
 backups/
 *firebase-adminsdk*.json
-serviceAccountKey*.json
+[Ss]erviceAccountKey*.json
+ServiceAccountKey.json
+
+# Vercel e build output locale (nota: rimuovere da tracking con git rm --cached se necessario)
+.vercel/
+dist/
 
 # Build Android e chiavi keystore (mai committare!)
 *.p12

@@ -115,7 +115,7 @@ UI.renderHomeHero = function () {
         <div>
           <div class="flex items-center justify-between sm:justify-start gap-2 mb-1">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/25 text-white border border-white/25">
-              ⚜️ ${unitType} ${unitName}
+              ⚜️ ${escapeHtml(unitType)} ${escapeHtml(unitName)}
             </span>
             <span class="text-[11px] font-medium text-green-100 sm:hidden">${shortDateStr}</span>
             <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/20 text-green-100 border border-white/20">
@@ -496,10 +496,10 @@ UI.renderUpcomingDeadlinesWidget = function () {
       countdownBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">Scaduta da ${Math.abs(item.daysUntil)} gg</span>`;
     }
 
-    const targetUrl = item.url || 'scadenze.html';
+    const safeTargetUrl = sanitizeExternalUrl(item.url || 'scadenze.html');
 
     html += `
-      <a href="${escapeHtml(targetUrl)}" class="block p-3 ${bgClass} ${borderClass} rounded-xl shadow-2xs hover:shadow-xs transition border border-gray-200/60 dark:border-gray-700/60 group">
+      <a href="${escapeHtml(safeTargetUrl)}" class="block p-3 ${bgClass} ${borderClass} rounded-xl shadow-2xs hover:shadow-xs transition border border-gray-200/60 dark:border-gray-700/60 group">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-base flex-shrink-0">${typeIcon}</span>
@@ -545,6 +545,21 @@ UI.getExternalLinks = function () {
   return DEFAULT_EXTERNAL_LINKS;
 };
 
+function sanitizeExternalUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '#';
+  if (s.startsWith('/') && !s.startsWith('//')) return s;
+  try {
+    const u = new URL(s, (typeof window !== 'undefined' && window.location?.origin) ? window.location.origin : 'https://example.invalid');
+    if (u.protocol === 'http:' || u.protocol === 'https:') {
+      return u.href;
+    }
+  } catch {
+    return '#';
+  }
+  return '#';
+}
+
 UI.saveExternalLinks = async function (links) {
   try {
     localStorage.setItem('maori_external_links', JSON.stringify(links));
@@ -568,7 +583,7 @@ UI.renderExternalLinksWidget = function () {
     container.innerHTML = `
       <div class="col-span-full p-6 text-center bg-gray-50 dark:bg-gray-800 rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
         <p class="text-xs text-gray-500 dark:text-gray-400">Nessun link configurato.</p>
-        <button type="button" onclick="UI.openExternalLinkModal()" class="mt-2 text-xs font-semibold text-green-700 dark:text-green-400 underline">
+        <button type="button" data-ext-link-action="add" class="mt-2 text-xs font-semibold text-green-700 dark:text-green-400 underline">
           + Aggiungi il primo link
         </button>
       </div>
@@ -576,27 +591,29 @@ UI.renderExternalLinksWidget = function () {
     return;
   }
 
-  container.innerHTML = links.map(link => `
-    <div class="relative group bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-      <div>
+  container.innerHTML = links.map(link => {
+    const safeUrl = sanitizeExternalUrl(link.url);
+    return `
+    <div class="relative group bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-w-0">
+      <div class="min-w-0">
         <div class="flex items-start justify-between gap-2 mb-2">
           <span class="w-10 h-10 rounded-xl bg-green-50 dark:bg-green-900/30 flex items-center justify-center text-xl shadow-inner flex-shrink-0">
             ${escapeHtml(link.icon || '🔗')}
           </span>
-          <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-            <button type="button" onclick="UI.openExternalLinkModal('${escapeHtml(link.id)}')" 
-              class="p-1 text-gray-400 hover:text-green-700 dark:hover:text-green-400 rounded transition" 
-              title="Modifica link">
+          <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
+            <button type="button" data-ext-link-action="edit" data-link-id="${escapeHtml(link.id)}"
+              class="p-1 text-gray-500 hover:text-green-700 dark:hover:text-green-400 rounded transition"
+              title="Modifica link" aria-label="Modifica link">
               ✏️
             </button>
-            <button type="button" onclick="UI.deleteExternalLink('${escapeHtml(link.id)}')" 
-              class="p-1 text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 rounded transition" 
-              title="Elimina link">
+            <button type="button" data-ext-link-action="delete" data-link-id="${escapeHtml(link.id)}"
+              class="p-1 text-gray-500 hover:text-rose-600 dark:hover:text-rose-400 rounded transition"
+              title="Elimina link" aria-label="Elimina link">
               🗑️
             </button>
           </div>
         </div>
-        <h4 class="font-bold text-sm text-gray-900 dark:text-gray-100 leading-snug">
+        <h4 class="font-bold text-sm text-gray-900 dark:text-gray-100 leading-snug break-words">
           ${escapeHtml(link.title)}
         </h4>
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
@@ -604,18 +621,32 @@ UI.renderExternalLinksWidget = function () {
         </p>
       </div>
 
-      <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between">
-        <span class="text-[10px] text-gray-400 truncate max-w-[140px]">
-          ${escapeHtml(link.url.replace(/^https?:\/\//, ''))}
+      <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between gap-2">
+        <span class="hidden sm:inline text-[10px] text-gray-500 truncate max-w-[140px]">
+          ${escapeHtml(String(link.url || '').replace(/^https?:\/\//, ''))}
         </span>
-        <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-green-700 hover:bg-green-800 text-white shadow-xs transition">
+        <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-green-700 hover:bg-green-800 text-white shadow-xs transition shrink-0 ml-auto sm:ml-0">
           <span>Apri</span>
           <span>↗</span>
         </a>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
+
+  if (!container._extLinkBound) {
+    container._extLinkBound = true;
+    container.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('[data-ext-link-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-ext-link-action');
+      const id = btn.getAttribute('data-link-id') || null;
+      if (action === 'add') this.openExternalLinkModal();
+      else if (action === 'edit' && id) this.openExternalLinkModal(id);
+      else if (action === 'delete' && id) this.deleteExternalLink(id);
+    });
+  }
 };
 
 /**
@@ -646,6 +677,10 @@ UI.setupExternalLinksModal = function () {
     }
 
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+        UI.showToast('URL non valido: usa un indirizzo http:// o https://', { type: 'error' });
+        return;
+      }
       url = 'https://' + url;
     }
 

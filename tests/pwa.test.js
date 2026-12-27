@@ -28,8 +28,8 @@ describe("Service Worker v9", () => {
   let sw, urls;
   beforeEach(() => { sw = readSwFile(); urls = extractCachedUrls(sw); });
 
-  it("versione cache valida", () => expect(sw).toMatch(/presenziario-cache-v(?:[789]|[1-9]\d+)/));
-  it("runtime cache valida", () => expect(sw).toMatch(/presenziario-runtime-v[345]/));
+  it("versione cache valida", () => expect(sw).toMatch(/presenziario-cache-v(?:2[2-9]|[3-9]\d+)/));
+  it("runtime cache valida", () => expect(sw).toMatch(/presenziario-runtime-v(?:[6-9]|[1-9]\d+)/));
   it("skipWaiting presente", () => expect(sw).toContain("skipWaiting"));
   it("clients.claim presente", () => expect(sw).toContain("clients.claim"));
   it("pagine principali in cache", () => {
@@ -50,6 +50,12 @@ describe("Service Worker v9", () => {
     expect(urls).toContain("/challenges.json");
   });
   it("piu di 30 URL in cache", () => expect(urls.length).toBeGreaterThan(30));
+  it("non mette in precache /config.js e bypassa /api/ e /config.js nel fetch", () => {
+    expect(urls).not.toContain("/config.js");
+    expect(sw).toContain("/api/");
+    expect(sw).toContain("/config.js");
+    expect(sw).toContain("status: 503");
+  });
 });
 
 describe("PWA Manifest", () => {
@@ -59,7 +65,7 @@ describe("PWA Manifest", () => {
   it("nome corretto", () => expect(manifest.name).toContain("Scout Maori"));
   it("display standalone", () => expect(manifest.display).toBe("standalone"));
   it("orientation portrait", () => expect(manifest.orientation).toBe("portrait"));
-  it("theme_color verde", () => expect(manifest.theme_color).toBe("#16a34a"));
+  it("theme_color verde", () => expect(manifest.theme_color).toBe("#15803d"));
   it("almeno 4 shortcuts", () => expect(manifest.shortcuts.length).toBeGreaterThanOrEqual(4));
   it("shortcut scadenze.html", () => expect(manifest.shortcuts.map(s => s.url)).toContain("/scadenze.html"));
   it("shortcut statistiche.html", () => expect(manifest.shortcuts.map(s => s.url)).toContain("/statistiche.html"));

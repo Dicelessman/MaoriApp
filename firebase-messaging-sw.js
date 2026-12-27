@@ -45,18 +45,31 @@ self.addEventListener('notificationclick', (event) => {
   
   event.notification.close();
   
-  // Open app to specific page if URL is provided
-  const rawUrl = event.notification.data?.url || '/';
-  const urlToOpen = rawUrl.startsWith('http') || rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`;
-  
+  // Open app to specific page only if same-origin (blocca open-redirect verso domini esterni)
+  const rawUrl = String(event.notification.data?.url || '/');
+  let urlToOpen = '/';
+  let targetPath = '/';
+  try {
+    const parsed = new URL(rawUrl, self.location.origin);
+    if (parsed.origin === self.location.origin) {
+      urlToOpen = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      targetPath = parsed.pathname;
+    }
+  } catch (_) {
+    urlToOpen = '/';
+    targetPath = '/';
+  }
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // Check if app is already open
+      // Check if app is already open on the target pathname
       for (let i = 0; i < clientList.length; i++) {
         const client = clientList[i];
-        if ((client.url === urlToOpen || client.url.includes(urlToOpen)) && 'focus' in client) {
-          return client.focus();
-        }
+        try {
+          if (new URL(client.url).pathname === targetPath && 'focus' in client) {
+            return client.focus();
+          }
+        } catch (_) { }
       }
       // Focus any open client window if exact path wasn't matched
       if (clientList.length > 0 && 'focus' in clientList[0]) {

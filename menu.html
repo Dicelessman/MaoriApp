@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Menù & Cambusa - Scout Maori</title>
   <meta name="description" content="Pianificazione menù per Uscite e Campi, ricettario scout, calcolo nutrizionale, lista della spesa aggregata con scorte e preventivo" />
   <meta name="theme-color" content="#15803d" />
@@ -18,8 +18,25 @@
   <link rel="manifest" href="manifest.json" />
 
   <!-- CSS -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('app-theme');
+        if (!t) {
+          var p = JSON.parse(localStorage.getItem('app-preferences') || '{}');
+          t = p && p.theme;
+        }
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'dark');
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (window.tailwind) { tailwind.config = { darkMode: 'class' }; }</script>
   <script type="module" src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js"></script>
 
   <style>
@@ -157,14 +174,14 @@
 
       <!-- Tab Navigation -->
       <div class="border-b border-gray-200 dark:border-gray-700 mb-6">
-        <nav class="flex space-x-2 sm:space-x-4 overflow-x-auto pb-1" aria-label="Tabs Menù">
-          <button id="tabBtnRicette" type="button" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-green-600 text-green-700 dark:text-green-400 flex items-center gap-2 whitespace-nowrap">
+        <nav class="stitch-scroll-chips flex gap-1 sm:gap-3 overflow-x-auto pb-1" aria-label="Tabs Menù">
+          <button id="tabBtnRicette" type="button" class="tab-btn px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm shrink-0 font-bold border-b-2 border-green-600 text-green-700 dark:text-green-400 flex items-center gap-2 whitespace-nowrap">
             <span>📖</span> Ricettario di Reparto
           </button>
-          <button id="tabBtnPlanner" type="button" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 flex items-center gap-2 whitespace-nowrap">
+          <button id="tabBtnPlanner" type="button" class="tab-btn px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm shrink-0 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 flex items-center gap-2 whitespace-nowrap">
             <span>📅</span> Pianificatore Menù & Nutrizione
           </button>
-          <button id="tabBtnListe" type="button" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 flex items-center gap-2 whitespace-nowrap">
+          <button id="tabBtnListe" type="button" class="tab-btn px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm shrink-0 font-semibold border-b-2 border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 flex items-center gap-2 whitespace-nowrap">
             <span>🛒</span> Liste Spesa & Strumenti
           </button>
         </nav>
@@ -669,6 +686,13 @@
   <script src="/config.js"></script>
   <script type="module" src="shared.js"></script>
   <script type="module" src="menu.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js")
+        .then(function (reg) { console.log("Service Worker registrato:", reg.scope); })
+        .catch(function (err) { console.error("SW registration failed:", err); });
+    }
+  </script>
 </body>
 
 </html>
