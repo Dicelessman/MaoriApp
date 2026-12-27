@@ -96,7 +96,10 @@ export function initMaoriAiChat({ DATA, UI }) {
     fab.setAttribute('aria-expanded', state.open ? 'true' : 'false');
     if (state.open) {
       renderMessages();
-      setTimeout(() => inputEl.focus(), 60);
+      const isMobile = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+      if (!isMobile) {
+        setTimeout(() => inputEl.focus(), 60);
+      }
     }
   }
 

@@ -1114,6 +1114,15 @@ export const UI = {
             const sharedModals = this.qs('#shared-modals');
             if (sharedModals)
                 sharedModals.innerHTML = modalsHtml;
+            // Portal elementi fixed direttamente sotto document.body (evita bug compositor Android WebView dentro flex/display:contents)
+            if (typeof document !== 'undefined' && document.body) {
+                ['sidebarOverlay', 'mainSidebar', 'stitchBottomNav', 'maoriAiFab', 'maoriAiDrawer'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el && el.parentElement !== document.body) {
+                        document.body.appendChild(el);
+                    }
+                });
+            }
             // Sincronizza subito tema, icona SVG e listener del toggle dopo l'iniezione di shared.html
             this.bindThemeToggle();
             this.syncThemeIcon(this.getCurrentTheme());

@@ -556,12 +556,9 @@ header a:not(#notificationsDropdown a) {
 #sidebarOverlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background-color: rgba(0, 0, 0, 0.58);
   z-index: 900;
   cursor: pointer;
-  transition: opacity 0.3s ease-in-out;
 }
 
 /* Sidebar Styling (Hamburger su Web e Mobile) */
@@ -569,22 +566,29 @@ header a:not(#notificationsDropdown a) {
   background-color: #ffffff;
   border-right: 1px solid #f3f4f6;
   height: 100vh;
+  height: 100dvh;
   position: fixed;
-  left: 0;
+  left: -320px;
   top: 0;
-  z-index: 910;
-  /* Massima priorità per stare sopra a colonne sticky */
+  z-index: 950;
   width: 280px;
   max-width: 85vw;
-  transform: translateX(-100%) !important;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
 #mainSidebar.active,
 #mainSidebar.translate-x-0 {
-  transform: translateX(0) !important;
+  left: 0 !important;
+  transform: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  display: block !important;
+  z-index: 950 !important;
 }
 
 .dark #mainSidebar {
@@ -2984,6 +2988,27 @@ select:not(.presence-select):not(.payment-select):not(.border-none):not(.invalid
   gap: 0.5rem;
   pointer-events: none;
   z-index: 2000;
+}
+/* Maori AI Drawer: posizionamento esplicito compatibile Android WebView */
+#maoriAiDrawer:not(.hidden) {
+  position: fixed !important;
+  display: flex !important;
+  flex-direction: column !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  z-index: 960 !important;
+}
+@media (max-width: 639px) {
+  #maoriAiDrawer:not(.hidden) {
+    top: 3.5rem !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+  }
 }
 @media (max-width: 767px) {
   #main-content {
