@@ -1148,14 +1148,14 @@ export const UI = {
             return;
         // Stato iniziale: menu chiuso di default sia su mobile sia su web (hamburger)
         sidebar.classList.remove('active', 'translate-x-0');
-        sidebar.classList.add('-translate-x-full');
+        sidebar.classList.add('hidden');
         if (overlay)
             overlay.classList.add('hidden');
         toggleBtn.setAttribute('aria-expanded', 'false');
 
         const openSidebar = () => {
+            sidebar.classList.remove('hidden', '-translate-x-full');
             sidebar.classList.add('active', 'translate-x-0');
-            sidebar.classList.remove('-translate-x-full');
             if (overlay)
                 overlay.classList.remove('hidden');
             toggleBtn.setAttribute('aria-expanded', 'true');
@@ -1165,7 +1165,7 @@ export const UI = {
 
         const closeSidebar = () => {
             sidebar.classList.remove('active', 'translate-x-0');
-            sidebar.classList.add('-translate-x-full');
+            sidebar.classList.add('hidden');
             if (overlay)
                 overlay.classList.add('hidden');
             toggleBtn.setAttribute('aria-expanded', 'false');
@@ -1174,7 +1174,7 @@ export const UI = {
         };
 
         const toggleSidebar = () => {
-            const isActive = sidebar.classList.contains('active') || sidebar.classList.contains('translate-x-0');
+            const isActive = !sidebar.classList.contains('hidden') && (sidebar.classList.contains('active') || sidebar.classList.contains('translate-x-0'));
             if (isActive) {
                 closeSidebar();
             }
@@ -1220,7 +1220,7 @@ export const UI = {
                         const currentToggle = document.querySelector('#sidebarToggle');
                         const currentOverlay = document.querySelector('#sidebarOverlay');
                         currentSidebar.classList.remove('active', 'translate-x-0');
-                        currentSidebar.classList.add('-translate-x-full');
+                        currentSidebar.classList.add('hidden');
                         if (currentOverlay) currentOverlay.classList.add('hidden');
                         if (currentToggle) {
                             currentToggle.setAttribute('aria-expanded', 'false');

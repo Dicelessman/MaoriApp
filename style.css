@@ -554,41 +554,43 @@ header a:not(#notificationsDropdown a) {
 
 /* Sidebar Overlay (Mobile & Desktop) */
 #sidebarOverlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.58);
-  z-index: 900;
+  position: fixed !important;
+  inset: 0 !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  z-index: 900 !important;
   cursor: pointer;
 }
 
-/* Sidebar Styling (Hamburger su Web e Mobile) */
+/* Sidebar Styling (pattern identico a #maoriAiDrawer: zero transform/transition bug su Android WebView) */
 #mainSidebar {
   background-color: #ffffff;
   border-right: 1px solid #f3f4f6;
-  height: 100vh;
-  height: 100dvh;
-  position: fixed;
-  left: -320px;
-  top: 0;
-  z-index: 950;
-  width: 280px;
-  max-width: 85vw;
-  visibility: hidden;
-  pointer-events: none;
-  transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  height: auto !important;
+  z-index: 950 !important;
+  width: 280px !important;
+  max-width: 85vw !important;
   overflow: hidden;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
-#mainSidebar.active,
-#mainSidebar.translate-x-0 {
-  left: 0 !important;
-  transform: none !important;
+#mainSidebar:not(.hidden).active,
+#mainSidebar:not(.hidden).translate-x-0 {
+  display: flex !important;
+  flex-direction: column !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  display: block !important;
-  z-index: 950 !important;
+  transform: none !important;
+}
+
+#mainSidebar.hidden {
+  display: none !important;
 }
 
 .dark #mainSidebar {
