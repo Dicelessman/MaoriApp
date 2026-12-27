@@ -24,12 +24,13 @@ COME LAVORI:
 const TOOL_DECLARATIONS = [
   {
     name: 'query_scouts',
-    description: 'Cerca o elenca gli esploratori del Reparto con filtri opzionali per nome/cognome, pattuglia o certificati medici mancanti/scaduti.',
+    description: 'Cerca o elenca gli esploratori del Reparto con filtri opzionali per nome/cognome, pattuglia, Passo raggiunto (0, 1, 2, 3, promessa, giglio) o certificati medici mancanti/scaduti. Restituisce anche pattuglia, ruolo CP/VCP, Promessa, Passo e Giglio d\'Oro.',
     parameters: {
       type: 'OBJECT',
       properties: {
         search: { type: 'STRING', description: 'Nome, cognome o parte del nome da cercare.' },
         pattuglia: { type: 'STRING', description: 'Nome della pattuglia (es. Aironi, Marmotte).' },
+        passo: { type: 'STRING', description: 'Filtro progressione opzionale: "0", "1", "2", "3", "promessa" o "giglio".' },
         onlyWithMissingMedical: { type: 'BOOLEAN', description: 'Se true, filtra solo esploratori con certificato medico mancante o scaduto.' },
         limit: { type: 'INTEGER', description: 'Numero massimo di risultati (default 25).' },
       },
@@ -37,7 +38,7 @@ const TOOL_DECLARATIONS = [
   },
   {
     name: 'get_scout_detail',
-    description: 'Restituisce la scheda completa di un singolo esploratore (anagrafica, pattuglia, ruolo CP/VCP, contatti, scheda sanitaria, presenze e pagamenti).',
+    description: 'Restituisce la scheda completa di un singolo esploratore (anagrafica, pattuglia, ruolo CP/VCP, progressione con Promessa, Passi 1/2/3, Giglio d\'Oro, sfide e specialità, contatti, scheda sanitaria, presenze e pagamenti).',
     parameters: {
       type: 'OBJECT',
       properties: {

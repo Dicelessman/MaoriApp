@@ -40,7 +40,7 @@ UI.garaState = {
     patrols: [],
     activities: [],
     filterPattuglia: 'all',
-    filterSquadriglia: 'all',
+    filterPattuglia: 'all',
     filterCategoria: 'all',
     searchQuery: ''
 };
@@ -137,12 +137,11 @@ UI.calculateGaraLeaderboard = function () {
     const punti = this.garaState.punti || [];
     const categories = this.garaState.categories || [];
 
-    // Mappa per ogni pattuglia (con retrocompatibilità squadriglia)
+    // Mappa per ogni pattuglia
     const rankingMap = {};
     patrols.forEach(p => {
         rankingMap[p] = {
             pattuglia: p,
-            squadriglia: p,
             totalePunti: 0,
             assegnazioniCount: 0,
             puntiPerCategoria: {},
@@ -154,12 +153,11 @@ UI.calculateGaraLeaderboard = function () {
     });
 
     punti.forEach(entry => {
-        const sq = entry.pattuglia || entry.squadriglia;
+        const sq = entry.pattuglia;
         if (!sq) return;
         if (!rankingMap[sq]) {
             rankingMap[sq] = {
                 pattuglia: sq,
-                squadriglia: sq,
                 totalePunti: 0,
                 assegnazioniCount: 0,
                 puntiPerCategoria: {},
@@ -182,8 +180,8 @@ UI.calculateGaraLeaderboard = function () {
         if (b.totalePunti !== a.totalePunti) {
             return b.totalePunti - a.totalePunti;
         }
-        const nameA = a.pattuglia || a.squadriglia || '';
-        const nameB = b.pattuglia || b.squadriglia || '';
+        const nameA = a.pattuglia || '';
+        const nameB = b.pattuglia || '';
         return nameA.localeCompare(nameB, 'it');
     });
 
@@ -223,7 +221,7 @@ UI.renderGaraMetrics = function (leaderboard, punti, categories) {
     const leaderPointsEl = this.qs('#statLeaderPoints');
     if (leaderPatrolEl && leaderPointsEl) {
         if (leader && leader.totalePunti > 0) {
-            leaderPatrolEl.textContent = `Ptg. ${leader.pattuglia || leader.squadriglia}`;
+            leaderPatrolEl.textContent = `Ptg. ${leader.pattuglia}`;
             leaderPointsEl.textContent = `${leader.totalePunti} punti conquistati`;
         } else {
             leaderPatrolEl.textContent = 'Parità / In attesa';
@@ -342,7 +340,7 @@ UI.renderGaraPodium = function (leaderboard) {
         }
 
         const sq = item.data;
-        const ptgName = sq.pattuglia || sq.squadriglia;
+        const ptgName = sq.pattuglia;
         return `
             <div class="${item.orderClass} ${item.bgColor} rounded-2xl p-4 sm:p-5 border transition-transform hover:scale-[1.01] flex flex-col items-center text-center">
                 <span class="text-3xl sm:text-4xl drop-shadow-sm mb-1">${item.medal}</span>
@@ -398,7 +396,7 @@ UI.renderGaraRankingList = function (leaderboard, categories) {
             `;
         }).filter(Boolean).join('');
 
-        const ptgName = sq.pattuglia || sq.squadriglia;
+        const ptgName = sq.pattuglia;
 
         return `
             <div class="p-4 hover:bg-gray-50/80 dark:hover:bg-gray-750/50 transition-colors">
@@ -459,9 +457,9 @@ UI.renderGaraHistoryTable = function () {
     let list = (this.garaState.punti || []).slice();
 
     // Filtra per Pattuglia
-    const patrolFilter = this.garaState.filterPattuglia || this.garaState.filterSquadriglia;
+    const patrolFilter = this.garaState.filterPattuglia;
     if (patrolFilter && patrolFilter !== 'all') {
-        list = list.filter(p => (p.pattuglia || p.squadriglia) === patrolFilter);
+        list = list.filter(p => p.pattuglia === patrolFilter);
     }
 
     // Filtra per Categoria
@@ -475,7 +473,7 @@ UI.renderGaraHistoryTable = function () {
         list = list.filter(p =>
             (p.attivitaNome && p.attivitaNome.toLowerCase().includes(q)) ||
             (p.motivazione && p.motivazione.toLowerCase().includes(q)) ||
-            ((p.pattuglia || p.squadriglia) && (p.pattuglia || p.squadriglia).toLowerCase().includes(q)) ||
+            (p.pattuglia && p.pattuglia.toLowerCase().includes(q)) ||
             (p.categoriaNome && p.categoriaNome.toLowerCase().includes(q))
         );
     }
@@ -507,7 +505,7 @@ UI.renderGaraHistoryTable = function () {
 
         const catObj = this.garaState.categories.find(c => c.id === entry.categoriaId);
         const icon = catObj?.icona || '⭐';
-        const ptgName = entry.pattuglia || entry.squadriglia;
+        const ptgName = entry.pattuglia;
 
         return `
             <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-750/40 transition-colors">
@@ -556,7 +554,7 @@ UI.updateGaraDropdowns = function () {
     const activities = this.garaState.activities || [];
 
     // 1. Filtro Pattuglia nello storico
-    const filterSq = this.qs('#filterPattugliaSelect') || this.qs('#filterSquadrigliaSelect');
+    const filterSq = this.qs('#filterPattugliaSelect');
     if (filterSq) {
         const curVal = filterSq.value;
         filterSq.innerHTML = `<option value="all">Tutte le Ptg.</option>` +
@@ -576,7 +574,7 @@ UI.updateGaraDropdowns = function () {
     }
 
     // 3. Modale Assegna Punti - Pattuglia
-    const modalSq = this.qs('#assegnaPattugliaSelect') || this.qs('#assegnaSquadrigliaSelect');
+    const modalSq = this.qs('#assegnaPattugliaSelect');
     if (modalSq) {
         modalSq.innerHTML = patrols.map(p => `<option value="${p}">${p}</option>`).join('');
     }
@@ -621,11 +619,11 @@ UI.setupGaraEventListeners = function () {
     }
 
     // Filtri Storico
-    const filterSq = this.qs('#filterPattugliaSelect') || this.qs('#filterSquadrigliaSelect');
+    const filterSq = this.qs('#filterPattugliaSelect');
     if (filterSq) {
         filterSq.addEventListener('change', (e) => {
             this.garaState.filterPattuglia = e.target.value;
-            this.garaState.filterSquadriglia = e.target.value;
+            this.garaState.filterPattuglia = e.target.value;
             this.renderGaraHistoryTable();
         });
     }
@@ -750,7 +748,7 @@ UI.openAssegnaPuntiModal = function (defaultPattuglia = null) {
 
     // Se è specificata una pattuglia di default
     if (defaultPattuglia) {
-        const sqSelect = this.qs('#assegnaPattugliaSelect') || this.qs('#assegnaSquadrigliaSelect');
+        const sqSelect = this.qs('#assegnaPattugliaSelect');
         if (sqSelect) sqSelect.value = defaultPattuglia;
     }
 
@@ -798,7 +796,7 @@ UI.submitAssegnaPunti = async function () {
         if (targetType === 'all') {
             targets = this.garaState.patrols || [];
         } else {
-            const sq = (this.qs('#assegnaPattugliaSelect') || this.qs('#assegnaSquadrigliaSelect'))?.value;
+            const sq = this.qs('#assegnaPattugliaSelect')?.value;
             if (!sq) {
                 this.showToast('Seleziona una pattuglia.', { type: 'warning' });
                 return;
@@ -810,7 +808,6 @@ UI.submitAssegnaPunti = async function () {
 
         const entries = targets.map(sq => ({
             pattuglia: sq,
-            squadriglia: sq,
             attivitaId,
             attivitaNome,
             categoriaId,
@@ -981,14 +978,14 @@ UI.exportGaraCsv = function () {
     let csv = `GARA DI REPARTO - CLASSIFICA ANNO SCOUT ${year}\n`;
     csv += `Posizione;Pattuglia;Punti Totali;Eventi Registrati\n`;
     leaderboard.forEach((sq, i) => {
-        csv += `${i + 1};${sq.pattuglia || sq.squadriglia};${sq.totalePunti};${sq.assegnazioniCount}\n`;
+        csv += `${i + 1};${sq.pattuglia};${sq.totalePunti};${sq.assegnazioniCount}\n`;
     });
 
     csv += `\nSTORICO ASSEGNAZIONI PUNTI\n`;
     csv += `Data;Pattuglia;Attivita;Categoria;Punti;Motivazione;Assegnato Da\n`;
     punti.forEach(p => {
         const safeMotivazione = (p.motivazione || '').replace(/"/g, '""');
-        csv += `${p.data || ''};${p.pattuglia || p.squadriglia || ''};"${p.attivitaNome || ''}";"${p.categoriaNome || ''}";${p.punti || 0};"${safeMotivazione}";"${p.assegnatoDa || ''}"\n`;
+        csv += `${p.data || ''};${p.pattuglia || ''};"${p.attivitaNome || ''}";"${p.categoriaNome || ''}";${p.punti || 0};"${safeMotivazione}";"${p.assegnatoDa || ''}"\n`;
     });
 
     const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });

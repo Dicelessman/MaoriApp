@@ -633,10 +633,9 @@ export class FirestoreAdapter {
         const entries = Array.isArray(entryOrArray) ? entryOrArray : [entryOrArray];
         const createdIds = [];
         for (const entry of entries) {
-            const ptgName = (entry.pattuglia || entry.squadriglia || '').trim();
+            const ptgName = (entry.pattuglia || '').trim();
             const payload = {
                 pattuglia: ptgName,
-                squadriglia: ptgName,
                 attivitaId: entry.attivitaId || null,
                 attivitaNome: (entry.attivitaNome || '').trim(),
                 categoriaId: entry.categoriaId || '',

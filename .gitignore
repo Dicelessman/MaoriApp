@@ -29,3 +29,9 @@ Thumbs.db
 *.swo
 *~
 
+# Backup Firestore e chiavi service account (mai committare!)
+backups/
+*firebase-adminsdk*.json
+serviceAccountKey*.json
+
+

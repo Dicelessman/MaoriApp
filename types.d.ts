@@ -128,8 +128,7 @@ export interface GaraCategory {
  */
 export interface GaraPunti {
   id: string;
-  pattuglia?: string;
-  squadriglia: string;
+  pattuglia: string;
   attivitaId?: string | null;
   attivitaNome?: string;
   categoriaId: string;

@@ -143,7 +143,6 @@ export class LocalAdapter {
                 {
                     id: 'gp_test_1',
                     pattuglia: 'Aironi',
-                    squadriglia: 'Aironi',
                     attivitaId: 'a1',
                     attivitaNome: 'Uscita al lago',
                     categoriaId: 'cat_6',
@@ -158,7 +157,6 @@ export class LocalAdapter {
                 {
                     id: 'gp_test_2',
                     pattuglia: 'Marmotte',
-                    squadriglia: 'Marmotte',
                     attivitaId: 'a1',
                     attivitaNome: 'Uscita al lago',
                     categoriaId: 'cat_5',
@@ -173,7 +171,6 @@ export class LocalAdapter {
                 {
                     id: 'gp_test_3',
                     pattuglia: 'Marmotte',
-                    squadriglia: 'Marmotte',
                     attivitaId: 'a2',
                     attivitaNome: 'Riunione settimanale',
                     categoriaId: 'cat_1',
@@ -621,11 +618,10 @@ export class LocalAdapter {
 
         for (const entry of entries) {
             const id = 'gp_' + Math.random().toString(36).slice(2, 10);
-            const ptgName = (entry.pattuglia || entry.squadriglia || '').trim();
+            const ptgName = (entry.pattuglia || '').trim();
             const record = {
                 id,
                 pattuglia: ptgName,
-                squadriglia: ptgName,
                 attivitaId: entry.attivitaId || null,
                 attivitaNome: (entry.attivitaNome || '').trim(),
                 categoriaId: entry.categoriaId || '',

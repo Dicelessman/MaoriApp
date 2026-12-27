@@ -49,6 +49,105 @@ function formatDateIso(d) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function getScoutPattuglia(s) {
+  return String(s?.pv_pattuglia || s?.pattuglia || '').trim();
+}
+
+function getScoutRuoloPattuglia(s) {
+  return String(s?.pv_vcp_cp || s?.ruoloPattuglia || s?.ruolo || '').trim();
+}
+
+function isPassoDone(val) {
+  if (!val) return false;
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'object') return Boolean(val.done);
+  return String(val).trim() !== '';
+}
+
+function formatPassoInfo(val) {
+  if (!val) return { raggiunto: false, data: null, brevetto: false, distintivo: false };
+  if (typeof val === 'object') {
+    const rawDate = val.data || val.date || null;
+    return {
+      raggiunto: Boolean(val.done),
+      data: rawDate ? formatDateIt(rawDate) || String(rawDate) : null,
+      brevetto: Boolean(val.brevetto),
+      distintivo: Boolean(val.distintivo),
+    };
+  }
+  return {
+    raggiunto: isPassoDone(val),
+    data: typeof val === 'string' && val.trim() ? (formatDateIt(val) || val.trim()) : null,
+    brevetto: false,
+    distintivo: false,
+  };
+}
+
+function getScoutProgressione(s) {
+  const p1 = formatPassoInfo(s?.pv_traccia1);
+  const p2 = formatPassoInfo(s?.pv_traccia2);
+  const p3 = formatPassoInfo(s?.pv_traccia3);
+  const hasPromessa = Boolean(s?.pv_promessa);
+  const hasGiglio = Boolean(s?.pv_giglio_data);
+
+  let passoRaggiunto = 0;
+  if (p3.raggiunto) passoRaggiunto = 3;
+  else if (p2.raggiunto) passoRaggiunto = 2;
+  else if (p1.raggiunto) passoRaggiunto = 1;
+
+  let passoLabel = 'Nessun Passo';
+  if (hasGiglio) passoLabel = "Giglio d'Oro";
+  else if (passoRaggiunto > 0) passoLabel = `${passoRaggiunto}° Passo`;
+  else if (hasPromessa) passoLabel = 'Promessa';
+
+  const sfide = {};
+  for (const passo of ['1', '2', '3']) {
+    for (const dir of ['io', 'al', 'mt']) {
+      const code = s?.[`pv_sfida_${dir}_${passo}`];
+      const data = s?.[`pv_sfida_${dir}_${passo}_data`];
+      if (code && String(code).trim()) {
+        sfide[`${passo}_${dir.toUpperCase()}`] = {
+          codice: String(code).trim(),
+          data: data ? (formatDateIt(data) || String(data)) : null,
+        };
+      }
+    }
+    const bianca = s?.[`pv_sfida_bianca_${passo}`];
+    if (bianca && String(bianca).trim()) {
+      sfide[`${passo}_BIANCA`] = String(bianca).trim();
+    }
+  }
+
+  const specialita = Array.isArray(s?.specialita)
+    ? s.specialita
+        .map((sp) => {
+          if (!sp) return null;
+          if (typeof sp === 'string') return { nome: sp, ottenuta: false, data: null };
+          const rawDate = sp.data || sp.dataConseguimento || null;
+          return {
+            nome: sp.nome || '',
+            ottenuta: Boolean(sp.ottenuta || sp.brevetto || sp.consegnata || (!('ottenuta' in sp) && rawDate)),
+            data: rawDate ? (formatDateIt(rawDate) || String(rawDate)) : null,
+          };
+        })
+        .filter((sp) => sp && sp.nome)
+    : [];
+
+  return {
+    promessa: s?.pv_promessa ? (formatDateIt(s.pv_promessa) || String(s.pv_promessa)) : null,
+    passoRaggiunto,
+    passoLabel,
+    passo1: p1,
+    passo2: p2,
+    passo3: p3,
+    giglioOro: hasGiglio ? (formatDateIt(s.pv_giglio_data) || String(s.pv_giglio_data)) : null,
+    giglioNote: s?.pv_giglio_note || '',
+    sfide,
+    specialita,
+    noteProgressione: s?.pv_note || '',
+  };
+}
+
 function matchDateHint(rawDate, hint) {
   if (!hint) return true;
   const clean = norm(hint).replace(/\./g, '/').replace(/-/g, '/');
@@ -174,16 +273,30 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
     const search = norm(args.search);
     const patt = norm(args.pattuglia);
     const onlyMedical = Boolean(args.onlyWithMissingMedical);
+    const passoFilter = args.passo !== undefined && args.passo !== null && args.passo !== ''
+      ? norm(args.passo)
+      : '';
     const limit = Math.min(Math.max(Number(args.limit) || 25, 1), 100);
 
     let list = scouts.filter((s) => {
+      const sPatt = getScoutPattuglia(s);
       if (search) {
-        const full = norm(`${s.nome || ''} ${s.cognome || ''} ${s.pattuglia || s.squadriglia || ''}`);
+        const full = norm(`${s.nome || ''} ${s.cognome || ''} ${sPatt} ${getScoutRuoloPattuglia(s)}`);
         if (!full.includes(search)) return false;
       }
       if (patt) {
-        const sp = norm(s.pattuglia || s.squadriglia || '');
-        if (!sp.includes(patt)) return false;
+        if (!norm(sPatt).includes(patt)) return false;
+      }
+      if (passoFilter) {
+        const prog = getScoutProgressione(s);
+        if (passoFilter === 'giglio' || passoFilter.includes('giglio')) {
+          if (!prog.giglioOro) return false;
+        } else if (passoFilter === 'promessa') {
+          if (!prog.promessa) return false;
+        } else {
+          const num = Number(passoFilter);
+          if (!Number.isNaN(num) && prog.passoRaggiunto !== num) return false;
+        }
       }
       if (onlyMedical) {
         const med = getScoutMedicalStatus(s);
@@ -195,12 +308,17 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
     const total = list.length;
     list = list.slice(0, limit).map((s) => {
       const med = getScoutMedicalStatus(s);
+      const prog = getScoutProgressione(s);
       return {
         id: s.id,
         nome: s.nome || '',
         cognome: s.cognome || '',
-        pattuglia: s.pattuglia || s.squadriglia || '',
-        ruoloPattuglia: s.ruoloPattuglia || s.ruolo || '',
+        pattuglia: getScoutPattuglia(s),
+        ruoloPattuglia: getScoutRuoloPattuglia(s),
+        passoRaggiunto: prog.passoRaggiunto,
+        passoLabel: prog.passoLabel,
+        promessa: prog.promessa,
+        giglioOro: prog.giglioOro,
         certificatoMedico: med.label || med.status || '',
       };
     });
@@ -218,12 +336,13 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
         candidates: matches.map((s) => ({
           id: s.id,
           nomeCompleto: `${s.nome || ''} ${s.cognome || ''}`.trim(),
-          pattuglia: s.pattuglia || s.squadriglia || '',
+          pattuglia: getScoutPattuglia(s),
         })),
       };
     }
     const scout = matches[0];
     const med = getScoutMedicalStatus(scout);
+    const prog = getScoutProgressione(scout);
     const scoutPres = presences
       .filter((p) => p.esploratoreId === scout.id)
       .map((p) => {
@@ -236,19 +355,30 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
         };
       });
     const presenti = scoutPres.filter((p) => p.stato === 'Presente').length;
+    const noteSanitarieParts = [
+      scout.san_allergie ? `Allergie: ${scout.san_allergie}` : '',
+      scout.san_intolleranze ? `Intolleranze: ${scout.san_intolleranze}` : '',
+      scout.san_patologie ? `Patologie: ${scout.san_patologie}` : '',
+      scout.san_farmaci ? `Farmaci: ${scout.san_farmaci}` : '',
+      scout.san_altro || scout.allergie || scout.noteSanitarie || '',
+    ].filter(Boolean);
+
     return {
       found: true,
       scout: {
         id: scout.id,
         nome: scout.nome || '',
         cognome: scout.cognome || '',
-        pattuglia: scout.pattuglia || scout.squadriglia || '',
-        ruoloPattuglia: scout.ruoloPattuglia || scout.ruolo || '',
-        dataNascita: scout.dataNascita || '',
-        emailGenitori: scout.emailGenitore1 || scout.emailGenitori || '',
-        telefonoGenitori: scout.telefonoGenitore1 || scout.telefono || '',
+        pattuglia: getScoutPattuglia(scout),
+        ruoloPattuglia: getScoutRuoloPattuglia(scout),
+        dataNascita: scout.anag_dob || scout.dataNascita || '',
+        emailEsploratore: scout.anag_email || '',
+        telefonoEsploratore: scout.anag_telefono || '',
+        emailGenitori: [scout.ct_g1_email, scout.ct_g2_email].filter(Boolean).join(', ') || scout.emailGenitore1 || scout.emailGenitori || '',
+        telefonoGenitori: [scout.ct_g1_tel, scout.ct_g2_tel].filter(Boolean).join(', ') || scout.telefonoGenitore1 || scout.telefono || '',
         certificatoMedico: med,
-        noteSanitarie: scout.allergie || scout.noteSanitarie || '',
+        noteSanitarie: noteSanitarieParts.join(' | '),
+        progressione: prog,
         presenzeTotali: scoutPres.length,
         presenti,
         percentualePresenza: scoutPres.length ? Math.round((presenti / scoutPres.length) * 100) : 0,
@@ -309,7 +439,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
       const p = byScout.get(s.id);
       return {
         esploratore: `${s.nome || ''} ${s.cognome || ''}`.trim(),
-        pattuglia: s.pattuglia || s.squadriglia || '',
+        pattuglia: getScoutPattuglia(s),
         stato: p?.stato || 'NR',
         pagato: Boolean(p?.pagato),
         tipoPagamento: p?.tipoPagamento || null,
@@ -337,7 +467,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
     const pattFilter = norm(args.pattuglia);
 
     let stats = scouts
-      .filter((s) => !pattFilter || norm(s.pattuglia || s.squadriglia || '').includes(pattFilter))
+      .filter((s) => !pattFilter || norm(getScoutPattuglia(s)).includes(pattFilter))
       .map((s) => {
         const list = presences.filter((p) => p.esploratoreId === s.id && actIds.has(p.attivitaId));
         const rilevati = list.filter((p) => p.stato === 'Presente' || p.stato === 'Assente');
@@ -346,7 +476,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
         return {
           id: s.id,
           nomeCompleto: `${s.nome || ''} ${s.cognome || ''}`.trim(),
-          pattuglia: s.pattuglia || s.squadriglia || '',
+          pattuglia: getScoutPattuglia(s),
           presenti,
           attivitaRilevate: rilevati.length,
           percentuale: pct,
@@ -387,7 +517,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
         if (args.onlyUnpaid && p.pagato) continue;
         items.push({
           esploratore: `${s.nome || ''} ${s.cognome || ''}`.trim(),
-          pattuglia: s.pattuglia || s.squadriglia || '',
+          pattuglia: getScoutPattuglia(s),
           attivita: `${formatDateIt(act.data)} - ${act.descrizione || act.tipo}`,
           importo: costo,
           pagato: Boolean(p.pagato),
@@ -423,7 +553,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
     const medicalIssues = state.scouts
       .map((s) => ({
         esploratore: `${s.nome || ''} ${s.cognome || ''}`.trim(),
-        pattuglia: s.pattuglia || s.squadriglia || '',
+        pattuglia: getScoutPattuglia(s),
         statoMedico: getScoutMedicalStatus(s),
       }))
       .filter((x) => x.statoMedico.status !== 'valid');
@@ -446,7 +576,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
     const pattFilter = norm(args.pattuglia);
 
     const filteredPunti = (puntiRaw || []).filter((entry) => {
-      const pName = entry.pattuglia || entry.squadriglia || '';
+      const pName = entry.pattuglia || '';
       if (pattFilter && !norm(pName).includes(pattFilter)) return false;
       if (catFilter && !norm(entry.categoriaNome || '').includes(catFilter)) return false;
       if (args.dateHint) {
@@ -458,7 +588,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
     });
 
     for (const entry of (puntiRaw || [])) {
-      const pName = entry.pattuglia || entry.squadriglia || '';
+      const pName = entry.pattuglia || '';
       if (!pName) continue;
       totals[pName] = (totals[pName] || 0) + Number(entry.punti || 0);
     }
@@ -472,7 +602,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
       classifica,
       categorie: (categories || []).map((c) => ({ id: c.id, nome: c.nome })),
       movimenti: filteredPunti.slice(0, 40).map((e) => ({
-        pattuglia: e.pattuglia || e.squadriglia,
+        pattuglia: e.pattuglia || '',
         categoria: e.categoriaNome || '',
         punti: Number(e.punti || 0),
         attivita: e.attivitaNome || formatDateIt(e.data),
@@ -536,7 +666,7 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
         field: 'scoutIdResolved',
         message: `Ho trovato ${scoutMatches.length} esploratori compatibili con "${args.scoutQuery}". Quale intendi?`,
         options: scoutMatches.map((s) => ({
-          label: `${s.nome || ''} ${s.cognome || ''}`.trim() + (s.pattuglia || s.squadriglia ? ` (${s.pattuglia || s.squadriglia})` : ''),
+          label: `${s.nome || ''} ${s.cognome || ''}`.trim() + (getScoutPattuglia(s) ? ` (${getScoutPattuglia(s)})` : ''),
           argsPatch: { scoutIdResolved: s.id },
         })),
       };
@@ -673,7 +803,6 @@ export function createAiDataTools({ DATA, UI, getCurrentUser }) {
 
     const entry = {
       pattuglia,
-      squadriglia: pattuglia,
       attivitaId: act.id,
       attivitaNome: act.descrizione || act.tipo || formatDateIt(act.data),
       categoriaId: categoria.id,

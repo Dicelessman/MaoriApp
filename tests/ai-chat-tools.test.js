@@ -136,4 +136,46 @@ describe('Maori AI Data Tools', () => {
     expect(pay.daIncassare).toBe(15);
     expect(pay.voci).toHaveLength(1);
   });
+
+  it('legge i campi reali di Firestore (pv_pattuglia, pv_vcp_cp, Passi, sfide, specialità, contatti, sanitarie)', async () => {
+    ctx.state.scouts.push({
+      id: 's_real',
+      nome: 'Elena',
+      cognome: 'Neri',
+      pv_pattuglia: 'Volpi',
+      pv_vcp_cp: 'CP',
+      anag_dob: '2012-04-15',
+      ct_g1_email: 'genitore@example.com',
+      ct_g1_tel: '3331234567',
+      san_allergie: 'Polline',
+      pv_promessa: '2025-10-12',
+      pv_traccia1: { done: true, data: '2026-01-20', brevetto: true, distintivo: true },
+      pv_traccia2: { done: true, data: '2026-06-10', brevetto: false, distintivo: false },
+      pv_sfida_al_2: '2-AL-1',
+      pv_sfida_al_2_data: '2026-05-03',
+      specialita: [{ nome: 'Cucina', ottenuta: true, data: '2026-04-01' }],
+    });
+
+    const filtered = await tools.runToolCall('query_scouts', { pattuglia: 'Volpi', passo: '2' });
+    expect(filtered.total).toBe(1);
+    expect(filtered.scouts[0]).toMatchObject({
+      nome: 'Elena',
+      pattuglia: 'Volpi',
+      ruoloPattuglia: 'CP',
+      passoRaggiunto: 2,
+      passoLabel: '2° Passo',
+    });
+
+    const detail = await tools.runToolCall('get_scout_detail', { scoutQuery: 'Elena Neri' });
+    expect(detail.found).toBe(true);
+    expect(detail.scout.pattuglia).toBe('Volpi');
+    expect(detail.scout.ruoloPattuglia).toBe('CP');
+    expect(detail.scout.dataNascita).toBe('2012-04-15');
+    expect(detail.scout.emailGenitori).toBe('genitore@example.com');
+    expect(detail.scout.telefonoGenitori).toBe('3331234567');
+    expect(detail.scout.noteSanitarie).toContain('Polline');
+    expect(detail.scout.progressione.passoRaggiunto).toBe(2);
+    expect(detail.scout.progressione.sfide['2_AL']).toEqual({ codice: '2-AL-1', data: '03/05/2026' });
+    expect(detail.scout.progressione.specialita[0]).toMatchObject({ nome: 'Cucina', ottenuta: true });
+  });
 });

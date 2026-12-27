@@ -95,7 +95,7 @@ describe('Gara di Reparto - Data Layer & Classifica', () => {
     describe('Assegnazione Punti e Storico per Attività', () => {
         it('dovrebbe registrare una singola assegnazione punti con motivazione e attività', async () => {
             const entry = {
-                squadriglia: 'Aironi',
+                pattuglia: 'Aironi',
                 attivitaId: 'a1',
                 attivitaNome: 'Uscita al Lago',
                 categoriaId: 'cat_6',
@@ -113,7 +113,6 @@ describe('Gara di Reparto - Data Layer & Classifica', () => {
             const found = puntiList.find(p => p.id === id);
             expect(found).toBeDefined();
             expect(found.pattuglia).toBe('Aironi');
-            expect(found.squadriglia).toBe('Aironi');
             expect(found.punti).toBe(20);
             expect(found.motivazione).toBe('Vittoria al gioco notturno');
             expect(found.assegnatoDa).toBe('staff@scoutmaori.it');
@@ -122,7 +121,7 @@ describe('Gara di Reparto - Data Layer & Classifica', () => {
         it('dovrebbe consentire assegnazione batch simultanea a tutte le pattuglie', async () => {
             const batch = [
                 {
-                    squadriglia: 'Aironi',
+                    pattuglia: 'Aironi',
                     categoriaId: 'cat_1',
                     categoriaNome: 'Puntualità',
                     punti: 10,
@@ -130,7 +129,7 @@ describe('Gara di Reparto - Data Layer & Classifica', () => {
                     annoScout: '2025/2026'
                 },
                 {
-                    squadriglia: 'Marmotte',
+                    pattuglia: 'Marmotte',
                     categoriaId: 'cat_1',
                     categoriaNome: 'Puntualità',
                     punti: 10,
@@ -150,7 +149,7 @@ describe('Gara di Reparto - Data Layer & Classifica', () => {
 
         it('dovrebbe consentire di modificare o eliminare un punteggio registrato', async () => {
             const id = await adapter.addGaraPunti({
-                squadriglia: 'Marmotte',
+                pattuglia: 'Marmotte',
                 punti: 5,
                 motivazione: 'Bozza',
                 annoScout: '2025/2026'
@@ -178,42 +177,39 @@ describe('Gara di Reparto - Data Layer & Classifica', () => {
                 { id: 'c2', nome: 'Cucina' }
             ];
             const punti = [
-                { squadriglia: 'Aironi', categoriaId: 'c1', punti: 10 },
-                { squadriglia: 'Aironi', categoriaId: 'c2', punti: 20 },
-                { squadriglia: 'Marmotte', categoriaId: 'c1', punti: 15 },
-                { squadriglia: 'Marmotte', categoriaId: 'c2', punti: 25 },
-                { squadriglia: 'Volpi', categoriaId: 'c1', punti: 5 }
+                { pattuglia: 'Aironi', categoriaId: 'c1', punti: 10 },
+                { pattuglia: 'Aironi', categoriaId: 'c2', punti: 20 },
+                { pattuglia: 'Marmotte', categoriaId: 'c1', punti: 15 },
+                { pattuglia: 'Marmotte', categoriaId: 'c2', punti: 25 },
+                { pattuglia: 'Volpi', categoriaId: 'c1', punti: 5 }
             ];
 
             // Simula logica calculateGaraLeaderboard
             const rankingMap = {};
             patrols.forEach(p => {
-                rankingMap[p] = { pattuglia: p, squadriglia: p, totalePunti: 0, eventiCount: 0, puntiPerCategoria: {} };
+                rankingMap[p] = { pattuglia: p, totalePunti: 0, eventiCount: 0, puntiPerCategoria: {} };
             });
             punti.forEach(entry => {
-                const sq = entry.pattuglia || entry.squadriglia;
-                rankingMap[sq].totalePunti += entry.punti;
-                rankingMap[sq].eventiCount += 1;
-                rankingMap[sq].puntiPerCategoria[entry.categoriaId] =
-                    (rankingMap[sq].puntiPerCategoria[entry.categoriaId] || 0) + entry.punti;
+                const ptg = entry.pattuglia;
+                rankingMap[ptg].totalePunti += entry.punti;
+                rankingMap[ptg].eventiCount += 1;
+                rankingMap[ptg].puntiPerCategoria[entry.categoriaId] =
+                    (rankingMap[ptg].puntiPerCategoria[entry.categoriaId] || 0) + entry.punti;
             });
 
             const sorted = Object.values(rankingMap).sort((a, b) => b.totalePunti - a.totalePunti);
 
             // 1° Marmotte con 40 punti (15 + 25)
             expect(sorted[0].pattuglia).toBe('Marmotte');
-            expect(sorted[0].squadriglia).toBe('Marmotte');
             expect(sorted[0].totalePunti).toBe(40);
             expect(sorted[0].puntiPerCategoria['c2']).toBe(25);
 
             // 2° Aironi con 30 punti (10 + 20)
             expect(sorted[1].pattuglia).toBe('Aironi');
-            expect(sorted[1].squadriglia).toBe('Aironi');
             expect(sorted[1].totalePunti).toBe(30);
 
             // 3° Volpi con 5 punti
             expect(sorted[2].pattuglia).toBe('Volpi');
-            expect(sorted[2].squadriglia).toBe('Volpi');
             expect(sorted[2].totalePunti).toBe(5);
         });
     });
