@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MaoriApp</string>
+    <string name="shortcut_presenze_short">Presenze</string>
+    <string name="shortcut_presenze_long">Segna Presenze</string>
+    <string name="shortcut_calendario_short">Calendario</string>
+    <string name="shortcut_calendario_long">Calendario Attività</string>
+    <string name="shortcut_esploratori_short">Esploratori</string>
+    <string name="shortcut_esploratori_long">Schede Esploratori</string>
+    <string name="shortcut_gara_short">Gara</string>
+    <string name="shortcut_gara_long">Gara di Reparto</string>
+</resources>

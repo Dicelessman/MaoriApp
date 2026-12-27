@@ -34,4 +34,14 @@ backups/
 *firebase-adminsdk*.json
 serviceAccountKey*.json
 
+# Build Android e chiavi keystore (mai committare!)
+*.p12
+*.jks
+*.keystore
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+
 

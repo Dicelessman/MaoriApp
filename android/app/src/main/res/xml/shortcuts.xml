@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="presenze"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_presenze_short"
+        android:shortcutLongLabel="@string/shortcut_presenze_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="it.maori.presenziario"
+            android:targetClass="it.maori.presenziario.MainActivity">
+            <extra android:name="target_path" android:value="/presenze.html" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="calendario"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_calendario_short"
+        android:shortcutLongLabel="@string/shortcut_calendario_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="it.maori.presenziario"
+            android:targetClass="it.maori.presenziario.MainActivity">
+            <extra android:name="target_path" android:value="/calendario.html" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="esploratori"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_esploratori_short"
+        android:shortcutLongLabel="@string/shortcut_esploratori_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="it.maori.presenziario"
+            android:targetClass="it.maori.presenziario.MainActivity">
+            <extra android:name="target_path" android:value="/esploratori.html" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="gara"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_gara_short"
+        android:shortcutLongLabel="@string/shortcut_gara_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="it.maori.presenziario"
+            android:targetClass="it.maori.presenziario.MainActivity">
+            <extra android:name="target_path" android:value="/gara.html" />
+        </intent>
+    </shortcut>
+</shortcuts>
