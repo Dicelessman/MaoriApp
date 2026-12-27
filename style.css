@@ -3008,3 +3008,112 @@ body {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   STITCH INTERNAL PAGES — Compact Mobile Layer
+   Applies cohesive typography, surfaces, semantic pills & density across
+   presenze, esploratori, calendario, pagamenti, scadenze, dashboard, staff,
+   menu, scorte, preventivo, gara, documenti, preferenze, archivio, scout2
+   ========================================================================== */
+
+/* Semantic Dark Mode Pills (matching Stitch WCAG contrast tokens) */
+[data-theme="dark"] .bg-green-100,
+[data-theme="dark"] .bg-emerald-100 {
+  background-color: #052e16 !important;
+  color: #4ade80 !important;
+}
+
+[data-theme="dark"] .bg-blue-100 {
+  background-color: #172554 !important;
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .bg-red-100,
+[data-theme="dark"] .bg-rose-100 {
+  background-color: #450a0a !important;
+  color: #fca5a5 !important;
+}
+
+[data-theme="dark"] .bg-amber-100,
+[data-theme="dark"] .bg-yellow-100 {
+  background-color: #451a03 !important;
+  color: #fcd34d !important;
+}
+
+[data-theme="dark"] .bg-purple-100 {
+  background-color: #3b0764 !important;
+  color: #d8b4fe !important;
+}
+
+/* Crisp dark-mode borders & nested surfaces on tables/cards/modals */
+[data-theme="dark"] .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-700 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f2937 !important;
+}
+
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #1f2937;
+  border-color: #374151;
+  color: #f9fafb;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #9ca3af;
+}
+
+/* Compact mobile cards, tables, headings, controls */
+@media (max-width: 639px) {
+  #main-content h2 {
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+
+  #main-content .rounded-2xl {
+    border-radius: 0.75rem;
+  }
+
+  #main-content .p-6 {
+    padding: 0.875rem;
+  }
+
+  #main-content .p-5 {
+    padding: 0.75rem;
+  }
+
+  #main-content .gap-6 {
+    gap: 0.75rem;
+  }
+
+  #main-content .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #main-content table th,
+  #main-content table td {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Smooth horizontal chip rows without ugly scrollbars */
+.stitch-scroll-chips {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.stitch-scroll-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* Numeric alignment helper for counters, quotas, dates */
+.presence-table td,
+#main-content .font-mono {
+  font-variant-numeric: tabular-nums;
+}
